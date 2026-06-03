@@ -1,0 +1,16 @@
+# Treat image files as binary to prevent CRLF corruption during GitHub Sync / git checkouts
+*.png binary
+*.gif binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.webp binary
+
+# Treat SVG and web assets as text
+*.svg text
+*.json text
+*.js text
+*.ts text
+*.tsx text
+*.css text
+*.html text

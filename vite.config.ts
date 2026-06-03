@@ -13,7 +13,7 @@ export default defineConfig(({mode}) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['HamLog%20Pro_48.png', 'HamLog%20Pro_180.png', 'HamLog%20Pro_192.png', 'HamLog%20Pro_512.png'],
+        includeAssets: ['HamLog_Pro_48.png', 'HamLog_Pro_180.png', 'HamLog_Pro_192.png', 'HamLog_Pro_512.png'],
         manifest: {
           id: '/',
           name: 'HamLog Pro',
@@ -25,25 +25,25 @@ export default defineConfig(({mode}) => {
           orientation: 'portrait',
           icons: [
             {
-              src: 'HamLog%20Pro_48.png',
+              src: 'HamLog_Pro_48.png',
               sizes: '48x48',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'HamLog%20Pro_180.png',
+              src: 'HamLog_Pro_180.png',
               sizes: '180x180',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'HamLog%20Pro_192.png',
+              src: 'HamLog_Pro_192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any maskable'
             },
             {
-              src: 'HamLog%20Pro_512.png',
+              src: 'HamLog_Pro_512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any maskable'

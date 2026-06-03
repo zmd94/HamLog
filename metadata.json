@@ -1,0 +1,12 @@
+{
+  "name": "HamLog Pro",
+  "description": "Professional Amateur Radio (QSO) logging system with Material 3 design, real-time stats, and efficient data entry.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "Offline Logging",
+    "ADIF Export",
+    "Real-time Stats"
+  ]
+}

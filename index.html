@@ -3,8 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="description" content="Professional Amateur Radio (QSO) logging system with Material 3 design, real-time stats, and efficient data entry." />
     <meta name="theme-color" content="#0f172a" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/png" href="/HamLog_Pro_48.png" sizes="48x48" />
@@ -17,9 +19,19 @@
     <script type="module" src="/src/main.tsx"></script>
     <script>
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js')
-          .then((reg) => console.log('Service Worker registered successfully:', reg.scope))
-          .catch((err) => console.log('Service Worker registration failed:', err));
+        // Elak pendaftaran dalam iframe preview atau persekitaran tersekat
+        const isEmbedded = window.self !== window.top;
+        if (!isEmbedded) {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' })
+            .then((reg) => {
+              console.log('Service Worker registered successfully:', reg.scope);
+            })
+            .catch((err) => {
+              console.warn('Service Worker registration skipped or blocked:', err.message || err);
+            });
+        } else {
+          console.log('Service Worker registration skipped inside iframe preview.');
+        }
       }
     </script>
   </body>

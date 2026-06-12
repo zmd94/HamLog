@@ -439,6 +439,23 @@ async function startServer() {
     }
   });
 
+  // Support CORS for manifest.json and sw.js to allow PWA verification tools like PWABuilder to fetch them
+  app.get("/manifest.json", (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Headers", "*");
+    res.setHeader("Content-Type", "application/json");
+    const filePath = path.join(process.cwd(), process.env.NODE_ENV === "production" ? "dist/manifest.json" : "public/manifest.json");
+    res.sendFile(filePath);
+  });
+
+  app.get("/sw.js", (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Headers", "*");
+    res.setHeader("Content-Type", "text/javascript");
+    const filePath = path.join(process.cwd(), process.env.NODE_ENV === "production" ? "dist/sw.js" : "public/sw.js");
+    res.sendFile(filePath);
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({

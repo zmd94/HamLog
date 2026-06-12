@@ -15,6 +15,7 @@ import { ContestList } from "./components/ContestList";
 import { Settings } from "./components/Settings";
 import { BottomNav } from "./components/BottomNav";
 import { ContactModal } from "./components/ContactModal";
+import { PwaInstallModal } from "./components/PwaInstallModal";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "./lib/utils";
 
@@ -558,6 +559,10 @@ export default function App() {
       <ContactModal 
         isOpen={isContactOpen} 
         onClose={() => setIsContactOpen(false)} 
+        language={settings.language || 'en'} 
+      />
+
+      <PwaInstallModal 
         language={settings.language || 'en'} 
       />
 

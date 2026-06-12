@@ -38,6 +38,9 @@ self.addEventListener('activate', (event) => {
 
 // Fetch Event (Network first, fall back to offline cache)
 self.addEventListener('fetch', (event) => {
+  // Only handle GET requests to prevent Cache API exceptions (like POST requests trying to cache)
+  if (event.request.method !== 'GET') return;
+
   // Only handle standard HTTP/HTTPS schemes to prevent Chrome extensions or data: URLs blockages
   if (!event.request.url.startsWith('http')) return;
 

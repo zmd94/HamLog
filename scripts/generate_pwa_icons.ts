@@ -7,8 +7,13 @@ const PUBLIC_DIR = path.join(process.cwd(), "public");
 
 const SIZES = [
   { size: 48, filename: "HamLog_Pro_48.png" },
+  { size: 72, filename: "HamLog_Pro_72.png" },
+  { size: 96, filename: "HamLog_Pro_96.png" },
+  { size: 128, filename: "HamLog_Pro_128.png" },
+  { size: 144, filename: "HamLog_Pro_144.png" },
   { size: 180, filename: "HamLog_Pro_180.png" },
   { size: 192, filename: "HamLog_Pro_192.png" },
+  { size: 384, filename: "HamLog_Pro_384.png" },
   { size: 512, filename: "HamLog_Pro_512.png" }
 ];
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { cn } from "../../lib/utils";
+import { useModalRegistration } from "../../lib/modalRegistry";
 
 interface SelectionModalProps {
   isOpen: boolean;
@@ -21,6 +22,8 @@ export const SelectionModal: React.FC<SelectionModalProps> = ({
   onSelect,
   renderLabel
 }) => {
+  useModalRegistration(isOpen, onClose, "SelectionModal_" + title);
+
   return (
     <AnimatePresence>
       {isOpen && (

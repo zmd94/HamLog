@@ -33,6 +33,8 @@ interface SettingsProps {
   onUpdateLogs: (newLogs: QSO[]) => void;
 }
 
+import { useModalRegistration } from "../lib/modalRegistry";
+
 export const Settings: React.FC<SettingsProps> = ({ 
   userCallsign, onUpdateCallsign, avatarUrl, onUpdateAvatar, theme, onToggleTheme, onLogout, showToast, 
   settings, onUpdateSettings, userVersion, activeUnlockCode, onUpgrade, onUpdateVersion, onUpdateUnlockCode, logs, onUpdateLogs
@@ -50,6 +52,10 @@ export const Settings: React.FC<SettingsProps> = ({
   const [donationAmount, setDonationAmount] = useState("7");
   const [showLocationPermissionModal, setShowLocationPermissionModal] = useState(false);
   const [showInternetPermissionModal, setShowInternetPermissionModal] = useState(false);
+
+  useModalRegistration(showLocationPermissionModal, () => setShowLocationPermissionModal(false), "LocationPermissionModal");
+  useModalRegistration(showInternetPermissionModal, () => setShowInternetPermissionModal(false), "InternetPermissionModal");
+
   const [pendingInternetFeature, setPendingInternetFeature] = useState<'solar' | 'contest' | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);

@@ -18,6 +18,7 @@ import { ContactModal } from "./components/ContactModal";
 import { PwaInstallModal } from "./components/PwaInstallModal";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "./lib/utils";
+import { closeAllModals } from "./lib/modalRegistry";
 
 import { ConfirmModal } from "./components/ConfirmModal";
 import { translations, Language, updateTranslations } from "./translations";
@@ -254,6 +255,115 @@ export default function App() {
   }, [theme, isDbInitialized]);
 
   const prevViewRef = useRef<View>(currentView);
+  const [isPwaModalOpen, setIsPwaModalOpen] = useState(false);
+  const [activeModalCount, setActiveModalCount] = useState(0);
+
+  // Sync with ModalRegistry
+  useEffect(() => {
+    const handleRegistryChange = (e: any) => {
+      setActiveModalCount(e.detail?.count || 0);
+    };
+    const handlePwaStateChange = (e: any) => {
+      setIsPwaModalOpen(e.detail?.isOpen || false);
+    };
+
+    window.addEventListener("modalRegistryChange", handleRegistryChange);
+    window.addEventListener("pwaModalState", handlePwaStateChange);
+    
+    return () => {
+      window.removeEventListener("modalRegistryChange", handleRegistryChange);
+      window.removeEventListener("pwaModalState", handlePwaStateChange);
+    };
+  }, []);
+
+  // Is any modal open or are we showing a subpage overlay?
+  const isPwaOpen = (window as any).__pwaModalIsOpen === true || isPwaModalOpen;
+  const anyModalCurrentlyOpen = modal.open || isContactOpen || isPwaOpen || activeModalCount > 0;
+  const isCurrentlyInSubpage = currentView === "add" || currentView === "export";
+  const needsIntercept = anyModalCurrentlyOpen || isCurrentlyInSubpage || currentView !== "dashboard";
+
+  const wasInterceptPushedRef = useRef(false);
+
+  // Synchronise history state with NeedsIntercept
+  useEffect(() => {
+    if (needsIntercept) {
+      if (!window.history.state || !window.history.state.isIntercepting) {
+        window.history.pushState({ isIntercepting: true }, "", window.location.href);
+      }
+      wasInterceptPushedRef.current = true;
+    } else {
+      if (wasInterceptPushedRef.current) {
+        if (window.history.state && window.history.state.isIntercepting) {
+          (window as any).__ignoreNextPopState = true;
+          window.history.back();
+        }
+        wasInterceptPushedRef.current = false;
+      }
+    }
+  }, [needsIntercept]);
+
+  // Handle hardware popstate triggers (back/swipe-back)
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if ((window as any).__ignoreNextPopState) {
+        (window as any).__ignoreNextPopState = false;
+        return;
+      }
+
+      // 1. If any modal is active, close them all
+      if (anyModalCurrentlyOpen) {
+        // Use our central cleaner to close all modals registered
+        closeAllModals();
+        
+        // Also manually close local/Confirm/Contact modals in App.tsx state
+        if (modal.open) {
+          setModal(prev => ({ ...prev, open: false }));
+        }
+        if (isContactOpen) {
+          setIsContactOpen(false);
+        }
+        if (isPwaOpen && typeof (window as any).__closePwaModal === "function") {
+          (window as any).__closePwaModal();
+        }
+        return;
+      }
+
+      // 2. Check full-screen subpage overlays
+      if (currentView === "add") {
+        setCurrentView(returnView);
+        setEditLogId(null);
+        return;
+      }
+      if (currentView === "export") {
+        setCurrentView("logs");
+        return;
+      }
+
+      // 3. Navigation page popstate (Go back to HOME)
+      if (currentView !== "dashboard") {
+        setCurrentView("dashboard");
+        setHideFab(false);
+        return;
+      }
+
+      // 4. Already on HOME ("dashboard") -> let standard browser close or custom exit triggers runs
+      if (currentView === "dashboard" && !anyModalCurrentlyOpen) {
+        if ((navigator as any).app && (navigator as any).app.exitApp) {
+          (navigator as any).app.exitApp();
+        } else {
+          try {
+            window.close();
+          } catch (e) {}
+        }
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [anyModalCurrentlyOpen, isPwaOpen, currentView, returnView, modal.open, isContactOpen, activeModalCount]);
+
   useEffect(() => {
     // Only clear toast if we are navigating manually between main pages (not returning from Add/Edit)
     if (prevViewRef.current !== "add" && currentView !== prevViewRef.current) {

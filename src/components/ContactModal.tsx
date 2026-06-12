@@ -10,7 +10,11 @@ interface ContactModalProps {
   language: Language;
 }
 
+import { useModalRegistration } from "../lib/modalRegistry";
+
 export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, language }) => {
+  useModalRegistration(isOpen, onClose, "ContactModal");
+
   const activeLang = language || 'en';
   const cTranslations = translations[activeLang]?.contact || translations['en']?.contact || {};
 

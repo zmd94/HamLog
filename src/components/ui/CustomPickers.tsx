@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { ChevronLeft, ChevronRight, X, ChevronUp, ChevronDown } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { translations } from "../../translations";
+import { useModalRegistration } from "../../lib/modalRegistry";
 
 interface DatePickerModalProps {
   isOpen: boolean;
@@ -16,6 +17,8 @@ interface DatePickerModalProps {
 export const DatePickerModal: React.FC<DatePickerModalProps> = ({ 
   isOpen, onClose, currentDate, onSelect, format, language = "en" 
 }) => {
+  useModalRegistration(isOpen, onClose, "DatePickerModal");
+
   const t = translations[language];
   const parseInitialDate = () => {
     try {
@@ -158,6 +161,8 @@ interface TimePickerModalProps {
 export const TimePickerModal: React.FC<TimePickerModalProps> = ({
   isOpen, onClose, currentTime, onSelect, timeFormat, language = "en"
 }) => {
+  useModalRegistration(isOpen, onClose, "TimePickerModal");
+
   const t = translations[language];
   const parseInitialTime = () => {
     try {

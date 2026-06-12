@@ -8,8 +8,34 @@ interface PwaInstallModalProps {
   onClose?: () => void;
 }
 
+import { useModalRegistration } from "../lib/modalRegistry";
+
 export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onClose }) => {
   const [isOpen, setIsOpen] = useState(false);
+
+  // Sync PWA modal state with window and globally accessible listeners
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("pwaModalState", { detail: { isOpen } }));
+    (window as any).__pwaModalIsOpen = isOpen;
+    if (isOpen) {
+      (window as any).__closePwaModal = () => {
+        setIsOpen(false);
+        if (onClose) onClose();
+      };
+    } else {
+      (window as any).__closePwaModal = null;
+    }
+    return () => {
+      (window as any).__pwaModalIsOpen = false;
+      (window as any).__closePwaModal = null;
+    };
+  }, [isOpen, onClose]);
+
+  useModalRegistration(isOpen, () => {
+    setIsOpen(false);
+    if (onClose) onClose();
+  }, "PwaInstallModal");
+
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isStandalone, setIsStandalone] = useState(false);
   const [isPrivateMode, setIsPrivateMode] = useState(false);

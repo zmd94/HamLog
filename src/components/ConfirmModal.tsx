@@ -14,6 +14,8 @@ interface ConfirmModalProps {
   isLoading?: boolean;
 }
 
+import { useModalRegistration } from "../lib/modalRegistry";
+
 export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   isOpen,
   title,
@@ -24,6 +26,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   cancelText = "Cancel",
   isLoading = false
 }) => {
+  useModalRegistration(isOpen, onCancel, "ConfirmModal_" + title);
+
   return (
     <AnimatePresence>
       {isOpen && (

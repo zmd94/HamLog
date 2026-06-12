@@ -3,15 +3,15 @@ const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/HamLog_Pro_48.png',
-  '/HamLog_Pro_72.png',
-  '/HamLog_Pro_96.png',
-  '/HamLog_Pro_128.png',
-  '/HamLog_Pro_144.png',
-  '/HamLog_Pro_180.png',
-  '/HamLog_Pro_192.png',
-  '/HamLog_Pro_384.png',
-  '/HamLog_Pro_512.png'
+  '/HamLog_48.png',
+  '/HamLog_72.png',
+  '/HamLog_96.png',
+  '/HamLog_128.png',
+  '/HamLog_144.png',
+  '/HamLog_180.png',
+  '/HamLog_192.png',
+  '/HamLog_384.png',
+  '/HamLog_512.png'
 ];
 
 // Install Event

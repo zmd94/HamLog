@@ -254,7 +254,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onCl
                 <div className="relative">
                   <div className="absolute inset-0 rounded-3xl bg-teal-500/20 blur-xl animate-pulse" />
                   <img
-                    src="/HamLog_Pro_192.png"
+                    src="/HamLog_192.png"
                     alt="HamLog Pro logo"
                     className="relative w-16 h-16 rounded-2xl shadow-xl border-2 border-white dark:border-slate-800 object-cover"
                     referrerPolicy="no-referrer"

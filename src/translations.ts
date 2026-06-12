@@ -246,6 +246,16 @@ export type TranslationSchema = {
     openWhatsApp: string;
     openTelegram: string;
   };
+  pwa: {
+    installTitle: string;
+    tagline: string;
+    installBtn: string;
+    dismissBtn: string;
+    dontShowAgain: string;
+    tipOther: string;
+    nativeInstallTip: string;
+    fallbackAlert: string;
+  };
 };
 
 export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
@@ -513,6 +523,16 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       emailLabel: "Official Email",
       openWhatsApp: "Chat on WhatsApp",
       openTelegram: "Chat on Telegram"
+    },
+    pwa: {
+      installTitle: "HamLog Pro",
+      tagline: "Get this app on your smartphone, tablet or desktop computer",
+      installBtn: "INSTALL",
+      dismissBtn: "MAYBE LATER",
+      dontShowAgain: "Don't show this again",
+      tipOther: "Tip: If the prompt doesn't open automatically, look for the 'Install App' icon or '+' in your browser's address bar.",
+      nativeInstallTip: "Press the button below to install HamLog Pro directly onto your device.",
+      fallbackAlert: "Please use your browser menu (share icon, three dots, or the '+' icon in the address bar) to install this app."
     }
   },
   ms: {
@@ -779,6 +799,16 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       emailLabel: "E-mel Rasmi",
       openWhatsApp: "Hubungi via WhatsApp",
       openTelegram: "Hubungi via Telegram"
+    },
+    pwa: {
+      installTitle: "HamLog Pro",
+      tagline: "Dapatkan apl ini di telefon pintar, tablet atau komputer desktop anda",
+      installBtn: "PASANG",
+      dismissBtn: "LAIN KALI",
+      dontShowAgain: "Jangan tunjukkan lagi",
+      tipOther: "Tip: Jika tetingkap pemasangan tidak muncul, ketik ikon pasang atau '+' di bar alamat pelayar anda.",
+      nativeInstallTip: "Ketik butang di bawah untuk memasang HamLog Pro terus ke dalam peranti anda.",
+      fallbackAlert: "Sila buka menu pelayar anda (ikon kongsi/tiga titik atau tanda '+') di bar alamat untuk memasang aplikasi ini."
     }
   }
 };

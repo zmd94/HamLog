@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Download, Zap } from "lucide-react";
-import { Language } from "../translations";
+import { Language, translations } from "../translations";
 
 interface PwaInstallModalProps {
   language: Language;
@@ -179,12 +179,12 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onCl
     };
   }, [isInsideIframe, isPrivateMode]);
 
+  const t = translations[activeLang]?.pwa || translations.en.pwa;
+
   const handleInstallClick = async () => {
     if (!deferredPrompt) {
       // Fallback action if button is clicked but no prompt is active (e.g. iOS Safari or unsupported browser)
-      alert(activeLang === "ms" ? 
-        "Sila buka menu pelayar anda (ikon kongsi/tiga titik atau tanda '+') di bar alamat untuk memasang aplikasi ini." : 
-        "Please use your browser menu (share icon, three dots, or the '+' icon in the address bar) to install this app.");
+      alert(t.fallbackAlert);
       return;
     }
     
@@ -212,30 +212,6 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onCl
     }
     if (onClose) onClose();
   };
-
-  // Translations content
-  const content = {
-    en: {
-      title: "HamLog Pro",
-      tagline: "Get this app on your smartphone, tablet or desktop computer",
-      installBtn: "INSTALL",
-      dismissBtn: "MAYBE LATER",
-      dontShowAgain: "Don't show this again",
-      tipOther: "Tip: If the prompt doesn't open automatically, look for the 'Install App' icon or '+' in your browser's address bar.",
-      nativeInstallTip: "Press the button below to install HamLog Pro directly onto your device."
-    },
-    ms: {
-      title: "HamLog Pro",
-      tagline: "Dapatkan apl ini di telefon pintar, tablet atau komputer desktop anda",
-      installBtn: "PASANG",
-      dismissBtn: "LAIN KALI",
-      dontShowAgain: "Jangan tunjukkan lagi",
-      tipOther: "Tip: Jika tetingkap pemasangan tidak muncul, ketik ikon pasang atau '+' di bar alamat pelayar anda.",
-      nativeInstallTip: "Ketik butang di bawah untuk memasang HamLog Pro terus ke dalam peranti anda."
-    }
-  };
-
-  const t = content[activeLang] || content.en;
 
   // Fully hide PWA installation dialog inside the sandbox preview or in a private browser sessions
   if (isStandalone || isInsideIframe || isPrivateMode) return null;
@@ -289,7 +265,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onCl
 
                 <div className="flex flex-col gap-1.5">
                   <h3 className="text-2xl font-black text-slate-900 dark:text-white leading-tight uppercase tracking-tight">
-                    {t.title}
+                    {t.installTitle}
                   </h3>
                   <p className="text-sm font-semibold text-slate-600 dark:text-slate-300 max-w-xs leading-relaxed mt-1">
                     {t.tagline}

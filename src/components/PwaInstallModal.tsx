@@ -53,6 +53,16 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onCl
   useEffect(() => {
     if (isInsideIframe) return;
 
+    // Listen for direct service worker failure updates
+    const handleSwFail = () => {
+      setIsPrivateMode(true);
+    };
+    
+    if ((window as any).__swRegistrationFailed === true) {
+      setIsPrivateMode(true);
+    }
+    (window as any).__triggerSwFail = handleSwFail;
+
     const detectPrivateMode = async () => {
       let isPrivate = false;
 
@@ -66,11 +76,11 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onCl
         } catch (_) {}
       }
 
-      // 2. Safari Private Browse Check
+      // 2. Safari Private Browse Check (only if openDatabase is defined)
       try {
         const isSafari = (window as any).safari !== undefined || 
                          (/Apple/.test(navigator.vendor) && /Safari/.test(navigator.userAgent));
-        if (isSafari) {
+        if (isSafari && (window as any).openDatabase !== undefined) {
           try {
             (window as any).openDatabase(null, null, null, null);
           } catch (_) {
@@ -100,12 +110,21 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onCl
         }
       }
 
+      // 5. Global Service Worker fail flag
+      if ((window as any).__swRegistrationFailed === true) {
+        isPrivate = true;
+      }
+
       if (isPrivate) {
         setIsPrivateMode(true);
       }
     };
 
     detectPrivateMode();
+
+    return () => {
+      delete (window as any).__triggerSwFail;
+    };
   }, [isInsideIframe]);
 
   useEffect(() => {
@@ -254,18 +273,13 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onCl
 
               {/* Install Button Section */}
               <div className="flex flex-col gap-3">
-                <div className="flex flex-col gap-3">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium text-center">
-                    {t.nativeInstallTip}
-                  </p>
-                  <button
-                    onClick={handleInstallClick}
-                    className="w-full py-4 rounded-2xl bg-teal-600 active:scale-[0.98] text-white font-extrabold text-xs tracking-wide shadow-md shadow-teal-500/10 active:shadow-none flex items-center justify-center gap-2 transition-all cursor-pointer border-0"
-                  >
-                    <Download size={16} />
-                    <span>{t.installBtn}</span>
-                  </button>
-                </div>
+                <button
+                  onClick={handleInstallClick}
+                  className="w-full py-4 rounded-2xl bg-teal-600 active:scale-[0.98] text-white font-extrabold text-xs tracking-wide shadow-md shadow-teal-500/10 active:shadow-none flex items-center justify-center gap-2 transition-all cursor-pointer border-0"
+                >
+                  <Download size={16} />
+                  <span>{t.installBtn}</span>
+                </button>
               </div>
 
               {/* Action Sheet Footer */}
@@ -279,7 +293,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onCl
 
                 <button
                   onClick={() => handleDismiss(true)}
-                  className="text-[10px] uppercase tracking-wider font-extrabold text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition-colors px-4 py-1.5 rounded-full hover:bg-slate-50 dark:hover:bg-slate-800 bg-transparent border border-transparent hover:border-slate-100 dark:hover:border-slate-800 cursor-pointer"
+                  className="text-xs uppercase tracking-wider font-extrabold text-slate-400 hover:text-teal-600 dark:hover:text-teal-400 transition-colors px-4 py-1.5 rounded-full hover:bg-slate-50 dark:hover:bg-slate-800 bg-transparent border border-transparent hover:border-slate-100 dark:hover:border-slate-800 cursor-pointer"
                 >
                   {t.dontShowAgain}
                 </button>

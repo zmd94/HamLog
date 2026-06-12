@@ -18,6 +18,7 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
+      window.__swRegistrationFailed = false;
       if ('serviceWorker' in navigator) {
         // Elak pendaftaran dalam iframe preview atau persekitaran tersekat
         const isEmbedded = window.self !== window.top;
@@ -28,10 +29,16 @@
             })
             .catch((err) => {
               console.warn('Service Worker registration skipped or blocked:', err.message || err);
+              window.__swRegistrationFailed = true;
+              if (window.__triggerSwFail) {
+                window.__triggerSwFail();
+              }
             });
         } else {
           console.log('Service Worker registration skipped inside iframe preview.');
         }
+      } else {
+        window.__swRegistrationFailed = true;
       }
     </script>
   </body>

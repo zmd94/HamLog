@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 interface ModalInstance {
   id: string;
@@ -48,14 +48,21 @@ export const closeAllModals = () => {
  * React Hook to easily integrate any modal component with the central registry
  */
 export function useModalRegistration(isOpen: boolean, onClose: () => void, id: string) {
+  const wasRegistered = useRef(false);
+
   useEffect(() => {
     if (isOpen) {
       registerModal(id, onClose);
-    } else {
+      wasRegistered.current = true;
+    } else if (wasRegistered.current) {
       unregisterModal(id);
+      wasRegistered.current = false;
     }
     return () => {
-      unregisterModal(id);
+      if (wasRegistered.current) {
+        unregisterModal(id);
+        wasRegistered.current = false;
+      }
     };
   }, [isOpen, onClose, id]);
 }

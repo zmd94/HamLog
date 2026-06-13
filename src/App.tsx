@@ -288,11 +288,19 @@ export default function App() {
     openModalsCount = localModalsOpen;
   }
 
-  let reactDepth = 0;
-  if (currentView !== "dashboard") {
-    reactDepth += 1;
+  let viewDepth = 0;
+  if (currentView === "dashboard") {
+    viewDepth = 0;
+  } else if (currentView === "add") {
+    const parentDepth = (returnView === "logs" || returnView === "stats" || returnView === "settings" || returnView === "contest") ? 1 : 0;
+    viewDepth = parentDepth + 1;
+  } else if (currentView === "export") {
+    viewDepth = 2; // Export is always opened on top of logs (depth 1)
+  } else {
+    viewDepth = 1; // "logs", "stats", "settings", "contest"
   }
-  reactDepth += openModalsCount;
+
+  const reactDepth = viewDepth + openModalsCount;
 
   // Synchronise history state with calculated React Depth
   useEffect(() => {

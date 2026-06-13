@@ -774,6 +774,7 @@ export const AddLog: React.FC<AddLogProps> = ({ onSave, onCancel, settings, logs
         onSelect={(dt) => setDate(formatDate(dt))}
         format={settings.dateFormat === 'DD/MM/YYYY' ? 'DD/MM/YYYY' : 'YYYY-MM-DD'}
         language={settings.language}
+        modalId="AddLogDatePicker"
       />
 
       <TimePickerModal 
@@ -783,6 +784,7 @@ export const AddLog: React.FC<AddLogProps> = ({ onSave, onCancel, settings, logs
         onSelect={(dt) => setTimeStart(formatTime(dt))}
         timeFormat={settings.timeFormat || '24h'}
         language={settings.language}
+        modalId="TimeStartPicker"
       />
 
       <TimePickerModal 
@@ -792,6 +794,7 @@ export const AddLog: React.FC<AddLogProps> = ({ onSave, onCancel, settings, logs
         onSelect={(dt) => setTimeEnd(formatTime(dt))}
         timeFormat={settings.timeFormat || '24h'}
         language={settings.language}
+        modalId="TimeEndPicker"
       />
     </div>
   );

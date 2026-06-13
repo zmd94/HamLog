@@ -12,12 +12,13 @@ interface DatePickerModalProps {
   onSelect: (date: Date) => void;
   format: "YYYY-MM-DD" | "DD/MM/YYYY";
   language?: "en" | "ms";
+  modalId?: string;
 }
 
 export const DatePickerModal: React.FC<DatePickerModalProps> = ({ 
-  isOpen, onClose, currentDate, onSelect, format, language = "en" 
+  isOpen, onClose, currentDate, onSelect, format, language = "en", modalId = "DatePickerModal"
 }) => {
-  useModalRegistration(isOpen, onClose, "DatePickerModal");
+  useModalRegistration(isOpen, onClose, modalId);
 
   const t = translations[language];
   const parseInitialDate = () => {
@@ -156,12 +157,13 @@ interface TimePickerModalProps {
   onSelect: (time: Date) => void;
   timeFormat: "12h" | "24h";
   language?: "en" | "ms";
+  modalId?: string;
 }
 
 export const TimePickerModal: React.FC<TimePickerModalProps> = ({
-  isOpen, onClose, currentTime, onSelect, timeFormat, language = "en"
+  isOpen, onClose, currentTime, onSelect, timeFormat, language = "en", modalId = "TimePickerModal"
 }) => {
-  useModalRegistration(isOpen, onClose, "TimePickerModal");
+  useModalRegistration(isOpen, onClose, modalId);
 
   const t = translations[language];
   const parseInitialTime = () => {

@@ -400,6 +400,7 @@ export const LogList: React.FC<LogListProps> = ({
         onSelect={(dt) => setStartDate(formatDate(dt))}
         format={settings.dateFormat === 'DD/MM/YYYY' ? 'DD/MM/YYYY' : 'YYYY-MM-DD'}
         language={settings.language}
+        modalId="LogListStartDatePicker"
       />
 
       <DatePickerModal 
@@ -409,6 +410,7 @@ export const LogList: React.FC<LogListProps> = ({
         onSelect={(dt) => setEndDate(formatDate(dt))}
         format={settings.dateFormat === 'DD/MM/YYYY' ? 'DD/MM/YYYY' : 'YYYY-MM-DD'}
         language={settings.language}
+        modalId="LogListEndDatePicker"
       />
 
       {/* Bulk Delete Bar */}

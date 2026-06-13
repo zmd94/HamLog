@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { motion, AnimatePresence } from "motion/react";
 import { TrendingUp, Award, Satellite, Activity, Radio, X, Trophy } from "lucide-react";
 import { cn } from "../lib/utils";
+import { useModalRegistration } from "../lib/modalRegistry";
 
 import { translations } from "../translations";
 
@@ -73,6 +74,8 @@ export const Stats: React.FC<StatsProps> = ({ logs, language = 'en' }) => {
 
   const currentRank = getRank(logs.length);
   const [showRankInfo, setShowRankInfo] = useState(false);
+
+  useModalRegistration(showRankInfo, () => setShowRankInfo(false), "QsoRanksModal");
 
   const rankThresholds = [
     { rank: "LEGEND", min: 10000, icon: "👑" },

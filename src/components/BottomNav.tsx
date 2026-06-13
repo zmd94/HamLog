@@ -27,7 +27,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentView, userVersion, 
     <div className="fixed bottom-0 left-0 right-0 z-[100]">
       {/* FAB */}
       <AnimatePresence>
-        {!hideFab && currentView !== "add" && (
+        {!hideFab && currentView !== "add" && currentView !== "export" && (
           <motion.button
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}

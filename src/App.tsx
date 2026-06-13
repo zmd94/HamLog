@@ -683,7 +683,7 @@ export default function App() {
           setCurrentView(view);
           setHideFab(false);
         }} 
-        hideFab={hideFab}
+        hideFab={hideFab || currentView === "export"}
         onContactClick={() => setIsContactOpen(true)}
       />
 

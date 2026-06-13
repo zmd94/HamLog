@@ -278,44 +278,57 @@ export default function App() {
 
   // Is any modal open or are we showing a subpage overlay?
   const isPwaOpen = (window as any).__pwaModalIsOpen === true || isPwaModalOpen;
-  const anyModalCurrentlyOpen = modal.open || isContactOpen || isPwaOpen || activeModalCount > 0;
-  const isCurrentlyInSubpage = currentView === "add" || currentView === "export";
-  const needsIntercept = anyModalCurrentlyOpen || isCurrentlyInSubpage || currentView !== "dashboard";
 
-  const wasInterceptPushedRef = useRef(false);
+  // Compute depth: 
+  // Base dashboard with no open modals = 0
+  // Otherwise, if we have modals or we are on other pages/views, calculate cumulative depth.
+  let openModalsCount = activeModalCount;
+  const localModalsOpen = [modal.open, isContactOpen, isPwaOpen].filter(Boolean).length;
+  if (localModalsOpen > openModalsCount) {
+    openModalsCount = localModalsOpen;
+  }
 
-  // Synchronise history state with NeedsIntercept
+  let reactDepth = 0;
+  if (currentView !== "dashboard") {
+    reactDepth += 1;
+  }
+  reactDepth += openModalsCount;
+
+  // Synchronise history state with calculated React Depth
   useEffect(() => {
-    if (needsIntercept) {
-      if (!window.history.state || !window.history.state.isIntercepting) {
-        window.history.pushState({ isIntercepting: true }, "", window.location.href);
+    const targetDepth = reactDepth;
+    const currentHistoryDepth = window.history.state?.depth || 0;
+
+    if (targetDepth > currentHistoryDepth) {
+      // User entered a nested view or opened a modal. Push intermediate states.
+      const diff = targetDepth - currentHistoryDepth;
+      for (let i = 0; i < diff; i++) {
+        const nextDepth = currentHistoryDepth + i + 1;
+        window.history.pushState({ depth: nextDepth }, "", window.location.href);
       }
-      wasInterceptPushedRef.current = true;
-    } else {
-      if (wasInterceptPushedRef.current) {
-        if (window.history.state && window.history.state.isIntercepting) {
-          (window as any).__ignoreNextPopState = true;
-          window.history.back();
-        }
-        wasInterceptPushedRef.current = false;
-      }
+    } else if (targetDepth < currentHistoryDepth) {
+      // User closed a modal or navigated manually to home/dashboard. Pop our added states.
+      const diff = currentHistoryDepth - targetDepth;
+      (window as any).__ignoreNextPopStates = ((window as any).__ignoreNextPopStates || 0) + diff;
+      window.history.go(-diff);
     }
-  }, [needsIntercept]);
+  }, [reactDepth]);
 
   // Handle hardware popstate triggers (back/swipe-back)
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
-      if ((window as any).__ignoreNextPopState) {
-        (window as any).__ignoreNextPopState = false;
+      const numToIgnore = (window as any).__ignoreNextPopStates || 0;
+      if (numToIgnore > 0) {
+        (window as any).__ignoreNextPopStates = numToIgnore - 1;
         return;
       }
 
-      // 1. If any modal is active, close them all
-      if (anyModalCurrentlyOpen) {
+      // Check if user has open modals to close
+      if (openModalsCount > 0) {
         // Use our central cleaner to close all modals registered
         closeAllModals();
         
-        // Also manually close local/Confirm/Contact modals in App.tsx state
+        // Also manually close local Confirm/Contact/PWA modals in App.tsx state
         if (modal.open) {
           setModal(prev => ({ ...prev, open: false }));
         }
@@ -328,7 +341,7 @@ export default function App() {
         return;
       }
 
-      // 2. Check full-screen subpage overlays
+      // Check full-screen subpage overlays (e.g. Add Log or Export QSO)
       if (currentView === "add") {
         setCurrentView(returnView);
         setEditLogId(null);
@@ -339,15 +352,15 @@ export default function App() {
         return;
       }
 
-      // 3. Navigation page popstate (Go back to HOME)
+      // If we are not on the dashboard (HOME) view, bring the user to dashboard (HOME)
       if (currentView !== "dashboard") {
         setCurrentView("dashboard");
         setHideFab(false);
         return;
       }
 
-      // 4. Already on HOME ("dashboard") -> let standard browser close or custom exit triggers runs
-      if (currentView === "dashboard" && !anyModalCurrentlyOpen) {
+      // If already on HOME ("dashboard") and no overlays, handle native/browser application exit
+      if (currentView === "dashboard" && openModalsCount === 0) {
         if ((navigator as any).app && (navigator as any).app.exitApp) {
           (navigator as any).app.exitApp();
         } else {
@@ -362,7 +375,7 @@ export default function App() {
     return () => {
       window.removeEventListener("popstate", handlePopState);
     };
-  }, [anyModalCurrentlyOpen, isPwaOpen, currentView, returnView, modal.open, isContactOpen, activeModalCount]);
+  }, [openModalsCount, isPwaOpen, currentView, returnView, modal.open, isContactOpen, activeModalCount]);
 
   useEffect(() => {
     // Only clear toast if we are navigating manually between main pages (not returning from Add/Edit)

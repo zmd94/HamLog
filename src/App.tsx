@@ -15,7 +15,8 @@ import { ContestList } from "./components/ContestList";
 import { Settings } from "./components/Settings";
 import { BottomNav } from "./components/BottomNav";
 import { ContactModal } from "./components/ContactModal";
-import { PwaInstallModal } from "./components/PwaInstallModal";
+import { InstallModal } from "./components/InstallModal";
+import { AcknowledgeModal } from "./components/AcknowledgeModal";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "./lib/utils";
 import { closeAllModals } from "./lib/modalRegistry";
@@ -693,7 +694,11 @@ export default function App() {
         language={settings.language || 'en'} 
       />
 
-      <PwaInstallModal 
+      <InstallModal 
+        language={settings.language || 'en'} 
+      />
+
+      <AcknowledgeModal 
         language={settings.language || 'en'} 
       />
 

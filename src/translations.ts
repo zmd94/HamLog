@@ -259,6 +259,12 @@ export type TranslationSchema = {
     nativeInstallTip: string;
     fallbackAlert: string;
   };
+  friendlyWarning: {
+    storageTitle: string;
+    storageDescription: string;
+    backupNotice: string;
+    acknowledgeBtn: string;
+  };
   email: {
     subject: string;
     emailTitle: string;
@@ -549,6 +555,12 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       nativeInstallTip: "Press the button below to install HamLog Pro directly onto your device.",
       fallbackAlert: "Please use your browser menu (share icon, three dots, or the '+' icon in the address bar) to install this app."
     },
+    friendlyWarning: {
+      storageTitle: "Storage Warning",
+      storageDescription: "All your QSO logs and system settings are stored locally on the same storage engine as the default web browser on your device.",
+      backupNotice: "If you clear your web browser's cache, cookies or site data, your local storage will be permanently deleted. You are strongly advised to perform a backup (such as ADIF or JSON) before clearing browser data.",
+      acknowledgeBtn: "ACKNOWLEDGE"
+    },
     email: {
       subject: "HamLog Pro Premium Unlock Code",
       emailTitle: "HamLog Pro Premium",
@@ -836,6 +848,12 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       tipOther: "Tip: Jika tetingkap pemasangan tidak muncul, ketik ikon pasang atau '+' di bar alamat pelayar anda.",
       nativeInstallTip: "Ketik butang di bawah untuk memasang HamLog Pro terus ke dalam peranti anda.",
       fallbackAlert: "Sila buka menu pelayar anda (ikon kongsi/tiga titik atau tanda '+') di bar alamat untuk memasang aplikasi ini."
+    },
+    friendlyWarning: {
+      storageTitle: "Amaran Storan",
+      storageDescription: "Semua log QSO dan tetapan sistem anda disimpan secara tempatan pada enjin storan yang sama dengan pelayar web utama peranti anda.",
+      backupNotice: "Jika anda mengosongkan cache, kuki, atau data tapak pelayar web anda, storan tempatan anda akan dipadamkan secara kekal. Anda amat dinasihatkan membuat sandaran (seperti ADIF atau JSON) sebelum mengosongkan data pelayar.",
+      acknowledgeBtn: "SAYA FAHAM"
     },
     email: {
       subject: "Kod Buka Kunci Premium HamLog Pro",

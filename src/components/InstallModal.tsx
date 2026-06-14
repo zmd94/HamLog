@@ -3,14 +3,14 @@ import { motion, AnimatePresence } from "motion/react";
 import { X, Download, Zap } from "lucide-react";
 import { Language, translations } from "../translations";
 
-interface PwaInstallModalProps {
+interface InstallModalProps {
   language: Language;
   onClose?: () => void;
 }
 
 import { useModalRegistration } from "../lib/modalRegistry";
 
-export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onClose }) => {
+export const InstallModal: React.FC<InstallModalProps> = ({ language, onClose }) => {
   const [isOpen, setIsOpen] = useState(false);
 
   // Sync PWA modal state with window and globally accessible listeners
@@ -34,7 +34,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onCl
   useModalRegistration(isOpen, () => {
     setIsOpen(false);
     if (onClose) onClose();
-  }, "PwaInstallModal");
+  }, "InstallModal");
 
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -66,13 +66,40 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({ language, onCl
     // Check localStorage if user already dismissed the modal
     const dismissed = localStorage.getItem("hamlog_pwa_dismissed") === "true";
 
-    // Only show if not installed and not dismissed before
-    if (!isInstalled && !dismissed) {
-      const timer = setTimeout(() => {
+    if (isInstalled || dismissed) return;
+
+    let timer: any = null;
+
+    const showPwaModalWithDelay = (delayMs: number) => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
         setIsOpen(true);
-      }, 1500); // Small delay for premium feel
-      return () => clearTimeout(timer);
+      }, delayMs);
+    };
+
+    const isWarningAcknowledged = localStorage.getItem("hamlog_warning_acknowledged") === "true";
+
+    if (isWarningAcknowledged) {
+      // Show normally after 1.5 seconds if warning was already acknowledged in previous sessions
+      showPwaModalWithDelay(1500);
+    } else {
+      // Wait for user to click acknowledge on the warning modal
+      const handleWarningAcknowledge = () => {
+        // "Selepas modal ini disembunyikan, beberapa saat selepas itu, baru paparkan modal PWA Install"
+        // Let's use 4000ms (4 seconds) of buffer delay!
+        showPwaModalWithDelay(4000);
+      };
+
+      window.addEventListener("warningAcknowledged", handleWarningAcknowledge);
+      return () => {
+        if (timer) clearTimeout(timer);
+        window.removeEventListener("warningAcknowledged", handleWarningAcknowledge);
+      };
     }
+
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, [isInsideIframe]);
 
   // Private Browser Detection

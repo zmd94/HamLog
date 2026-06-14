@@ -39,6 +39,7 @@ export const Settings: React.FC<SettingsProps> = ({
   userCallsign, onUpdateCallsign, avatarUrl, onUpdateAvatar, theme, onToggleTheme, onLogout, showToast, 
   settings, onUpdateSettings, userVersion, activeUnlockCode, onUpgrade, onUpdateVersion, onUpdateUnlockCode, logs, onUpdateLogs
 }) => {
+  const t = translations[settings.language || 'en'];
   const [isEditing, setIsEditing] = useState(false);
   const [isChangingLanguage, setIsChangingLanguage] = useState(false);
   const [tempCallsign, setTempCallsign] = useState(userCallsign);
@@ -89,15 +90,43 @@ export const Settings: React.FC<SettingsProps> = ({
           });
         },
         onApprove: async (data: any, actions: any) => {
-          const order = await actions.order.capture();
-          console.log("Payment approved:", order);
-          setIsDonating(false);
-          onUpdateVersion("PREMIUM");
-          showToast("Payment Successful! Welcome to PREMIUM.", "success");
+          try {
+            const order = await actions.order.capture();
+            console.log("Payment approved:", order);
+            setIsDonating(false);
+
+            const payerEmail = order?.payer?.email_address || "";
+
+            const res = await fetch("/api/paypal-success", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ 
+                callsign: userCallsign, 
+                email: payerEmail,
+                lang: settings.language || 'en',
+                emailTranslations: t.email
+              })
+            });
+
+            const resData = await res.json();
+            if (res.ok && resData.success) {
+              onUpdateUnlockCode(resData.code);
+              onUpdateVersion("PREMIUM");
+              showToast(t.toasts.paymentSuccess, "success");
+            } else {
+              console.warn("Backend payout handler returned failure, fallback to local activation:", resData);
+              onUpdateVersion("PREMIUM");
+              showToast(t.toasts.paymentSuccess, "success");
+            }
+          } catch (err) {
+            console.error("PayPal approval server checkout callback failed, fallback to local activation:", err);
+            onUpdateVersion("PREMIUM");
+            showToast(t.toasts.paymentSuccess, "success");
+          }
         },
         onError: (err: any) => {
           console.error("PayPal Error:", err);
-          showToast("Payment failed or cancelled", "error");
+          showToast(t.toasts.paymentFailed, "error");
         }
       }).render(paypalRef.current);
     }
@@ -499,8 +528,6 @@ export const Settings: React.FC<SettingsProps> = ({
     }));
   };
 
-  const t = translations[settings.language || 'en'];
-
   const handleSyncDatabase = async () => {
     if (!navigator.onLine) {
       showToast(t.toasts.noInternetError, "error");
@@ -662,6 +689,10 @@ export const Settings: React.FC<SettingsProps> = ({
           value: isDonating ? t.settings.choosePayment : t.settings.donateValue,
           rotateChevron: isDonating,
           action: () => {
+            if (!userCallsign || userCallsign.trim().toUpperCase() === "NIL" || userCallsign.trim() === "") {
+              showToast(t.toasts.pleaseSetCallsign, "error");
+              return;
+            }
             if (!navigator.onLine) {
               showToast(t.toasts.noInternetError, "error");
               return;

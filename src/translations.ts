@@ -228,6 +228,9 @@ export type TranslationSchema = {
     restoreRetryVerifyNetworkErr: string;
     restoreRetryVerifyStillOn: string;
     noInternetError: string;
+    pleaseSetCallsign: string;
+    paymentSuccess: string;
+    paymentFailed: string;
   };
   common: { success: string; error: string; cancel: string; confirm: string; back: string; delete: string; logout: string; logoutConfirmBtn: string };
   pickers: {
@@ -255,6 +258,15 @@ export type TranslationSchema = {
     tipOther: string;
     nativeInstallTip: string;
     fallbackAlert: string;
+  };
+  email: {
+    subject: string;
+    emailTitle: string;
+    emailGreeting: string;
+    bodyPart1: string;
+    bodyPart2: string;
+    bodyPart3: string;
+    emailFooter: string;
   };
 };
 
@@ -493,7 +505,10 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       restoreRetryVerifyFailedSheet: "Failed to verify second logout status from Google Sheet. Restore cancelled.",
       restoreRetryVerifyNetworkErr: "Network error while verifying second logout status. Restore cancelled.",
       restoreRetryVerifyStillOn: "Second verification failed: Status in Google Sheet is still 1. Restore cancelled.",
-      noInternetError: "Process cancelled. No internet connection."
+      noInternetError: "Process cancelled. No internet connection.",
+      pleaseSetCallsign: "Please set your callsign",
+      paymentSuccess: "Payment Successful! Welcome to PREMIUM.",
+      paymentFailed: "Payment failed or cancelled"
     },
     common: {
       success: "Success",
@@ -533,6 +548,15 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       tipOther: "Tip: If the prompt doesn't open automatically, look for the 'Install App' icon or '+' in your browser's address bar.",
       nativeInstallTip: "Press the button below to install HamLog Pro directly onto your device.",
       fallbackAlert: "Please use your browser menu (share icon, three dots, or the '+' icon in the address bar) to install this app."
+    },
+    email: {
+      subject: "HamLog Pro Premium Unlock Code",
+      emailTitle: "HamLog Pro Premium",
+      emailGreeting: "Thank you for your donation, {callsign}!",
+      bodyPart1: "Your account has been automatically upgraded to PREMIUM.",
+      bodyPart2: "Your unique UNLOCK CODE is below. Please keep it for your reference or to activate on another device:",
+      bodyPart3: "If you need to log in again on any device, simply enter this code in the settings page.",
+      emailFooter: "This is an automated message from HamLog Pro. Please do not reply."
     }
   },
   ms: {
@@ -769,7 +793,10 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       restoreRetryVerifyFailedSheet: "Gagal mengesahkan status log keluar kedua dari Google Sheet. Pemulihan dibatalkan.",
       restoreRetryVerifyNetworkErr: "Ralat rangkaian semasa mengesahkan status daftar keluar kedua. Pemulihan dibatalkan.",
       restoreRetryVerifyStillOn: "Pengesahan kali kedua gagal: Status dalam Google Sheet masih lagi 1. Pemulihan dibatalkan.",
-      noInternetError: "Proses dibatalkan. Tiada sambungan internet."
+      noInternetError: "Proses dibatalkan. Tiada sambungan internet.",
+      pleaseSetCallsign: "Sila tetapkan callsign anda",
+      paymentSuccess: "Pembayaran Berjaya! Selamat datang ke versi PREMIUM.",
+      paymentFailed: "Pembayaran gagal atau dibatalkan"
     },
     common: {
       success: "Berjaya",
@@ -809,6 +836,15 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       tipOther: "Tip: Jika tetingkap pemasangan tidak muncul, ketik ikon pasang atau '+' di bar alamat pelayar anda.",
       nativeInstallTip: "Ketik butang di bawah untuk memasang HamLog Pro terus ke dalam peranti anda.",
       fallbackAlert: "Sila buka menu pelayar anda (ikon kongsi/tiga titik atau tanda '+') di bar alamat untuk memasang aplikasi ini."
+    },
+    email: {
+      subject: "Kod Buka Kunci Premium HamLog Pro",
+      emailTitle: "HamLog Pro Premium",
+      emailGreeting: "Terima kasih atas sumbangan anda, {callsign}!",
+      bodyPart1: "Akaun anda telah dinaik taraf secara automatik ke versi PREMIUM.",
+      bodyPart2: "KOD BUKA KUNCI unik anda adalah di bawah. Sila simpan untuk rujukan anda atau untuk pengaktifan pada peranti lain:",
+      bodyPart3: "Jika anda perlu log masuk semula pada mana-mana peranti, masukkan sahaja kod ini di halaman tetapan.",
+      emailFooter: "Mesej ini dihantar secara automatik oleh HamLog Pro. Sila jangan balas emel ini."
     }
   }
 };

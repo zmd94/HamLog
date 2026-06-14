@@ -397,6 +397,215 @@ async function startServer() {
     }
   });
 
+  // PayPal Payment Success Endpoint to generate Unlock Code, Append, and notify
+  app.post("/api/paypal-success", async (req, res) => {
+    const { callsign, email } = req.body;
+
+    if (!callsign) {
+      return res.status(400).json({ error: "Callsign is required" });
+    }
+
+    try {
+      const SHEET_URL = process.env.GOOGLE_SHEET_URL || "https://docs.google.com/spreadsheets/d/1xkZbWbFMa0xXDNNpEzVwGOwkPzVHm5drH2n5TieFLUk/edit?usp=sharing";
+      const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL;
+      const sheetId = SHEET_URL.match(/\/d\/([a-zA-Z0-9-_]+)/)?.[1];
+
+      if (!sheetId) {
+        return res.status(500).json({ error: "Invalid Sheet configuration" });
+      }
+
+      // 1. Fetch current Sheet contents via CSV
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&t=${Date.now()}`;
+      console.log("PayPal check: Fetching sheet from:", csvUrl);
+      const sheetRes = await fetch(csvUrl);
+      
+      let nextNumber = 1;
+      if (sheetRes.ok) {
+        const csvData = await sheetRes.text();
+        const rows = csvData.split('\n').map(row => {
+          return row.split(',').map(cell => cell.trim().replace(/^"|"$/g, ''));
+        });
+        
+        if (rows.length > 0) {
+          const headers = rows[0];
+          const codeIdx = headers.findIndex(h => h.toUpperCase() === 'CODE');
+          
+          if (codeIdx !== -1) {
+            let lastNumber = 0;
+            // Iterate backwards through rows to find the last CODE with HL suffix
+            for (let i = rows.length - 1; i > 0; i--) {
+              const codeVal = rows[i][codeIdx];
+              if (codeVal) {
+                const match = codeVal.match(/HL(\d+)$/);
+                if (match) {
+                  lastNumber = parseInt(match[1], 10);
+                  break;
+                }
+              }
+            }
+            nextNumber = lastNumber + 1;
+          }
+        }
+      } else {
+        console.warn("Could not fetch Google Sheets CSV for auto-increment. Defaulting sequence to 1.");
+      }
+
+      const xxx = String(nextNumber).padStart(3, '0');
+
+      // 2. Generate new code according to target format: DayMonthYear_HourMinute_HLXXX
+      const now = new Date();
+      const day = String(now.getDate()).padStart(2, '0');
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const year = now.getFullYear();
+      const hour = String(now.getHours()).padStart(2, '0');
+      const minute = String(now.getMinutes()).padStart(2, '0');
+      const newCode = `${day}${month}${year}_${hour}${minute}_HL${xxx}`;
+
+      console.log(`Generated new unlock code: ${newCode} for callsign: ${callsign}`);
+
+      // 3. Update the Google Sheet via Apps Script
+      if (APPS_SCRIPT_URL) {
+        try {
+          console.log(`Appending code to Google Sheets via Apps Script: ${APPS_SCRIPT_URL}`);
+          const appendRes = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'append',
+              code: newCode,
+              status: '1',
+              call: callsign
+            })
+          });
+
+          if (!appendRes.ok) {
+            console.error(`Apps Script response failed with status ${appendRes.status}`);
+          } else {
+            console.log("Apps Script code appended successfully.");
+          }
+        } catch (scriptErr) {
+          console.error("Apps Script append execution failed:", scriptErr);
+        }
+      } else {
+        console.warn("APPS_SCRIPT_URL is not configured. Google Sheet write skipped.");
+      }
+
+      // 4. Send email via Brevo REST API
+      const BREVO_API_KEY = process.env.BREVO_API_KEY;
+      if (BREVO_API_KEY && email) {
+        try {
+          const { emailTranslations, lang } = req.body;
+
+          // Default fallback language content (both EN and MS) if client didn't supply them
+          let subject = "HamLog Pro Premium Unlock Code / Kod Buka Kunci Premium";
+          let title = "HamLog Pro Premium";
+          let greeting = `Dear ${callsign},`;
+          let bodyPart1 = `Thank you for your donation! Your account has been automatically upgraded to PREMIUM.`;
+          let bodyPart2 = `Your unique UNLOCK CODE is below. Please keep it for reference or to activate on another device:`;
+          let bodyPart3 = `If you need to log in again on any device, simply enter this code in the settings page.`;
+          let footer = `This is an automated message from HamLog Pro. Please do not reply. / Mesej ini dihantar secara automatik oleh HamLog Pro. Sila jangan balas emel ini.`;
+
+          // If client passes custom translation dictionary, use it!
+          if (emailTranslations) {
+            subject = emailTranslations.subject || subject;
+            title = emailTranslations.emailTitle || title;
+            greeting = (emailTranslations.emailGreeting || greeting).replace(/{callsign}/g, callsign);
+            bodyPart1 = emailTranslations.bodyPart1 || bodyPart1;
+            bodyPart2 = emailTranslations.bodyPart2 || bodyPart2;
+            bodyPart3 = emailTranslations.bodyPart3 || bodyPart3;
+            footer = emailTranslations.emailFooter || footer;
+          } else {
+            // If no dictionary but specific lang code is supplied, use standard ones directly
+            const isMalay = lang === "ms";
+            subject = isMalay ? "Kod Buka Kunci Premium HamLog Pro" : "HamLog Pro Premium Unlock Code";
+            title = "HamLog Pro Premium";
+            greeting = isMalay ? `Terima kasih atas sumbangan anda, ${callsign}!` : `Thank you for your donation, ${callsign}!`;
+            bodyPart1 = isMalay ? "Akaun anda telah dinaik taraf secara automatik ke versi PREMIUM." : "Your account has been automatically upgraded to PREMIUM.";
+            bodyPart2 = isMalay ? "KOD BUKA KUNCI unik anda adalah di bawah. Sila simpan untuk rujukan anda atau untuk pengaktifan pada peranti lain:" : "Your unique UNLOCK CODE is below. Please keep it for your reference or to activate on another device:";
+            bodyPart3 = isMalay ? "Jika anda perlu log masuk semula pada mana-mana peranti, masukkan sahaja kod ini di halaman tetapan." : "If you need to log in again on any device, simply enter this code in the settings page.";
+            footer = isMalay ? "Mesej ini dihantar secara automatik oleh HamLog Pro. Sila jangan balas emel ini." : "This is an automated message from HamLog Pro. Please do not reply.";
+          }
+
+          console.log(`Sending unlock code to recipient email: ${email} via Brevo API`);
+          const emailRes = await fetch("https://api.brevo.com/v3/smtp/email", {
+            method: "POST",
+            headers: {
+              "accept": "application/json",
+              "api-key": BREVO_API_KEY,
+              "content-type": "application/json"
+            },
+            body: JSON.stringify({
+              sender: {
+                name: "HamLog Pro",
+                email: "no-reply@hamlog.pro"
+              },
+              to: [
+                {
+                  email: email,
+                  name: callsign
+                }
+              ],
+              subject: subject,
+              htmlContent: `
+                <html>
+                  <head>
+                    <style>
+                      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; color: #1e293b; background-color: #f8fafc; padding: 20px; }
+                      .card { max-width: 550px; margin: 40px auto; background-color: #ffffff; border-radius: 16px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05); border: 1px solid #e2e8f0; overflow: hidden; }
+                      .header { background: linear-gradient(135deg, #2563eb, #1d4ed8); padding: 32px 24px; text-align: center; color: #ffffff; }
+                      .header h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; }
+                      .content { padding: 32px 24px; }
+                      .code-container { text-align: center; margin: 28px 0; }
+                      .code-box { display: inline-block; background-color: #f1f5f9; border: 2px dashed #cbd5e1; border-radius: 12px; font-family: "Courier New", Courier, monospace; font-size: 20px; font-weight: 800; color: #0f172a; padding: 16px 32px; letter-spacing: 0.05em; text-transform: uppercase; box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05); }
+                      .footer { font-size: 11px; text-align: center; color: #64748b; padding: 24px; border-top: 1px solid #f1f5f9; background-color: #f8fafc; }
+                      p { margin: 0 0 16px 0; font-size: 15px; color: #334155; }
+                      strong { color: #0f172a; }
+                    </style>
+                  </head>
+                  <body>
+                    <div class="card">
+                      <div class="header">
+                        <h1>${title}</h1>
+                      </div>
+                      <div class="content">
+                        <p>${greeting}</p>
+                        <p>${bodyPart1}</p>
+                        <p>${bodyPart2}</p>
+                        <div class="code-container">
+                          <div class="code-box">${newCode}</div>
+                        </div>
+                        <p>${bodyPart3}</p>
+                      </div>
+                      <div class="footer">
+                        ${footer}
+                      </div>
+                    </div>
+                  </body>
+                </html>
+              `
+            })
+          });
+
+          if (!emailRes.ok) {
+            console.error(`Brevo SMTP API request failed with status ${emailRes.status}`);
+          } else {
+            console.log("Email successfully sent via Brevo.");
+          }
+        } catch (emailErr) {
+          console.error("Brevo email sending failed:", emailErr);
+        }
+      } else {
+        console.warn("Brevo API key or recipient email is missing. Notification email skipped.");
+      }
+
+      return res.json({ success: true, code: newCode });
+
+    } catch (error) {
+      console.error("PayPal Success endpoint main error:", error);
+      res.status(500).json({ error: "Failed to complete checkout processing" });
+    }
+  });
+
   // Proxy endpoint for translation sync to bypass client-side CORS/sandbox limitations
   app.get("/api/sync-translations", async (req, res) => {
     try {

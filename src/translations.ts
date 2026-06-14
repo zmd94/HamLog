@@ -135,6 +135,8 @@ export type TranslationSchema = {
     processing: string;
     verifyLoginTitle: string;
     verifyLoginProgress: string;
+    verifyPaymentTitle: string;
+    verifyPaymentProgress: string;
     updateLanguageProgress: string;
     builtByOperators: string;
     exportQsoTitle: string;
@@ -419,6 +421,8 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       processing: "PROCESSING",
       verifyLoginTitle: "PROCESSING",
       verifyLoginProgress: "Please wait while we verify your Login...",
+      verifyPaymentTitle: "PROCESSING PAYMENT",
+      verifyPaymentProgress: "Please wait while we verify your payment and activate Premium...",
       updateLanguageProgress: "Please wait while we update the language database...",
       builtByOperators: "Built for operators, by operators.",
       exportQsoTitle: "Export QSO",
@@ -713,6 +717,8 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       processing: "PROSES",
       verifyLoginTitle: "PROSES PENGESAHAN",
       verifyLoginProgress: "Sila tunggu sementara kami mengesahkan Log Masuk anda...",
+      verifyPaymentTitle: "PROSES PEMBAYARAN",
+      verifyPaymentProgress: "Sila tunggu sementara kami mengesahkan pembayaran anda dan mengaktifkan Premium...",
       updateLanguageProgress: "Sila tunggu sementara kami mengemaskini pangkalan data bahasa...",
       builtByOperators: "Dibina untuk operator, oleh operator.",
       exportQsoTitle: "Eksport QSO",

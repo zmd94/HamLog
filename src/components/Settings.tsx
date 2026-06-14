@@ -53,9 +53,11 @@ export const Settings: React.FC<SettingsProps> = ({
   const [donationAmount, setDonationAmount] = useState("7");
   const [showLocationPermissionModal, setShowLocationPermissionModal] = useState(false);
   const [showInternetPermissionModal, setShowInternetPermissionModal] = useState(false);
+  const [isProcessingPayPal, setIsProcessingPayPal] = useState(false);
 
   useModalRegistration(showLocationPermissionModal, () => setShowLocationPermissionModal(false), "LocationPermissionModal");
   useModalRegistration(showInternetPermissionModal, () => setShowInternetPermissionModal(false), "InternetPermissionModal");
+  useModalRegistration(isProcessingPayPal, () => {}, "PayPalProcessingModal");
 
   const [pendingInternetFeature, setPendingInternetFeature] = useState<'solar' | 'contest' | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -90,6 +92,7 @@ export const Settings: React.FC<SettingsProps> = ({
           });
         },
         onApprove: async (data: any, actions: any) => {
+          setIsProcessingPayPal(true);
           try {
             const order = await actions.order.capture();
             console.log("Payment approved:", order);
@@ -110,18 +113,44 @@ export const Settings: React.FC<SettingsProps> = ({
 
             const resData = await res.json();
             if (res.ok && resData.success) {
+              localStorage.setItem("hamlog_unlock_code", resData.code);
+              localStorage.setItem("hamlog_version", "PREMIUM");
               onUpdateUnlockCode(resData.code);
               onUpdateVersion("PREMIUM");
               showToast(t.toasts.paymentSuccess, "success");
             } else {
               console.warn("Backend payout handler returned failure, fallback to local activation:", resData);
+              const now = new Date();
+              const day = String(now.getDate()).padStart(2, "0");
+              const month = String(now.getMonth() + 1).padStart(2, "0");
+              const year = now.getFullYear();
+              const hour = String(now.getHours()).padStart(2, "0");
+              const minute = String(now.getMinutes()).padStart(2, "0");
+              const fallbackCode = `${day}${month}${year}_${hour}${minute}_HL999`;
+
+              localStorage.setItem("hamlog_unlock_code", fallbackCode);
+              localStorage.setItem("hamlog_version", "PREMIUM");
+              onUpdateUnlockCode(fallbackCode);
               onUpdateVersion("PREMIUM");
               showToast(t.toasts.paymentSuccess, "success");
             }
           } catch (err) {
             console.error("PayPal approval server checkout callback failed, fallback to local activation:", err);
+            const now = new Date();
+            const day = String(now.getDate()).padStart(2, "0");
+            const month = String(now.getMonth() + 1).padStart(2, "0");
+            const year = now.getFullYear();
+            const hour = String(now.getHours()).padStart(2, "0");
+            const minute = String(now.getMinutes()).padStart(2, "0");
+            const fallbackCode = `${day}${month}${year}_${hour}${minute}_HL999`;
+
+            localStorage.setItem("hamlog_unlock_code", fallbackCode);
+            localStorage.setItem("hamlog_version", "PREMIUM");
+            onUpdateUnlockCode(fallbackCode);
             onUpdateVersion("PREMIUM");
             showToast(t.toasts.paymentSuccess, "success");
+          } finally {
+            setIsProcessingPayPal(false);
           }
         },
         onError: (err: any) => {
@@ -1235,6 +1264,15 @@ export const Settings: React.FC<SettingsProps> = ({
         isLoading={true}
         title={t.settings.verifyLoginTitle}
         message={t.settings.verifyLoginProgress}
+        onConfirm={() => {}}
+        onCancel={() => {}}
+      />
+
+      <ConfirmModal 
+        isOpen={isProcessingPayPal}
+        isLoading={true}
+        title={t.settings.verifyPaymentTitle}
+        message={t.settings.verifyPaymentProgress}
         onConfirm={() => {}}
         onCancel={() => {}}
       />

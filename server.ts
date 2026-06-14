@@ -217,7 +217,7 @@ async function startServer() {
       }
 
       // Step 1: Verify against the Sheet via CSV (Read-only check)
-      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv`;
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&t=${Date.now()}`;
       console.log("Fetching sheet from:", csvUrl);
       const sheetRes = await fetch(csvUrl);
       
@@ -301,7 +301,7 @@ async function startServer() {
       }
 
       // Step 1: Verify code exists
-      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv`;
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&t=${Date.now()}`;
       console.log("Logout: Fetching sheet from:", csvUrl);
       const sheetRes = await fetch(csvUrl);
       
@@ -360,7 +360,7 @@ async function startServer() {
       }
 
       // Add timestamp to bypass cache
-      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&t=${Date.now()}`;
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&t=${Date.now()}`;
       console.log("Check-status: Fetching sheet from:", csvUrl);
       const sheetRes = await fetch(csvUrl);
       
@@ -415,7 +415,7 @@ async function startServer() {
       }
 
       // 1. Fetch current Sheet contents via CSV
-      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&t=${Date.now()}`;
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&t=${Date.now()}`;
       console.log("PayPal check: Fetching sheet from:", csvUrl);
       const sheetRes = await fetch(csvUrl);
       
@@ -537,7 +537,7 @@ async function startServer() {
             body: JSON.stringify({
               sender: {
                 name: "HamLog Pro",
-                email: "no-reply@hamlog.pro"
+                email: "my9m@protonmail.com"
               },
               to: [
                 {

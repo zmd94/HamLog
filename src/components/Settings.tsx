@@ -714,59 +714,14 @@ export const Settings: React.FC<SettingsProps> = ({
           ) : null
         },
         { icon: Bell, label: t.settings.notifications, value: t.settings.notificationsValue, action: () => {} },
-        userVersion === "FREE" ? {
+        {
           icon: Heart,
           label: t.settings.donate,
-          value: isDonating ? t.settings.choosePayment : t.settings.donateValue,
-          rotateChevron: isDonating,
-          action: () => {
-            if (!userCallsign || userCallsign.trim().toUpperCase() === "NIL" || userCallsign.trim() === "") {
-              showToast(t.toasts.pleaseSetCallsign, "error");
-              return;
-            }
-            if (!navigator.onLine) {
-              showToast(t.toasts.noInternetError, "error");
-              return;
-            }
-            setIsDonating(!isDonating);
-          },
-          customContent: isDonating ? (
-            <motion.div 
-              initial={{ opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex flex-col gap-4 mt-4 p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 relative z-[10]"
-            >
-              <div className="flex flex-col gap-2">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">{t.settings.donationAmountLabel}</label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">€</span>
-                  <input 
-                    type="number"
-                    min="7"
-                    step="1"
-                    value={donationAmount}
-                    onChange={(e) => setDonationAmount(e.target.value)}
-                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-4 py-3 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition-all"
-                    placeholder="Min 7"
-                  />
-                </div>
-                {parseFloat(donationAmount) < 7 && (
-                  <p className="text-[9px] text-red-500 font-bold px-1 italic">{t.settings.minDonationWarning}</p>
-                )}
-              </div>
-
-              <div className="h-px bg-slate-200 dark:bg-slate-700 my-2" />
-              
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center mb-2">
-                {t.settings.securePaymentLabel}
-              </p>
-              <div ref={paypalRef} className="w-full min-h-[150px]" id="paypal-button-container" />
-              <p className="text-[9px] text-slate-400 text-center italic">
-                {t.settings.donateDescription}
-              </p>
-            </motion.div>
-          ) : null
-        } : null,
+          value: t.settings.donateValue,
+          disabled: true,
+          action: () => {},
+          hideChevron: true
+        },
         userVersion === "PREMIUM" ? {
           icon: LogOut,
           label: t.settings.logout,
@@ -1129,7 +1084,7 @@ export const Settings: React.FC<SettingsProps> = ({
                         className={cn(
                           "flex items-center gap-4 w-full text-left active:opacity-60 transition-all",
                           (item.icon === Moon || item.icon === Sun || item.label === t.settings.autoFillLabel || item.label === t.settings.multiSelectLabel || item.label === t.settings.autoTimeConversionLabel || item.label === t.settings.locateButtonLabel || item.label === t.settings.solar || item.label === t.settings.contest || item.label === t.settings.locationFormat) && userVersion !== "PREMIUM" && "opacity-50 blur-[0.5px]",
-                          item.disabled && "opacity-30 blur-[1px] cursor-not-allowed"
+                          item.disabled && "opacity-40 grayscale cursor-not-allowed"
                         )}
                       >
                         <div className={cn(

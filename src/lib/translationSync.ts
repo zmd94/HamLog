@@ -30,8 +30,8 @@ export const parseCSVToTranslations = (csvText: string) => {
   const rawRows = results.data as Array<{ LANGUAGE?: string; LANGUANGE?: string; LANG?: string; TAG: string; TEXT: string }>;
   
   const translations: any = { 
-    en: { nav: {}, dashboard: {}, qso: {}, settings: {}, toasts: {}, common: {}, languages: {}, pickers: {}, contact: {} }, 
-    ms: { nav: {}, dashboard: {}, qso: {}, settings: {}, toasts: {}, common: {}, languages: {}, pickers: {}, contact: {} } 
+    en: { nav: {}, dashboard: {}, qso: {}, settings: {}, toasts: {}, common: {}, languages: {}, pickers: {}, contact: {}, pwa: {}, friendlyWarning: {}, email: {} }, 
+    ms: { nav: {}, dashboard: {}, qso: {}, settings: {}, toasts: {}, common: {}, languages: {}, pickers: {}, contact: {}, pwa: {}, friendlyWarning: {}, email: {} } 
   };
 
   // Group row items by language
@@ -78,9 +78,17 @@ export const parseCSVToTranslations = (csvText: string) => {
         for (const secKey of Object.keys(enTemplate)) {
           if (secKey === 'languages') continue; // Elakkan collision dengan tag bahasa individu
           const secObj = enTemplate[secKey as keyof typeof enTemplate];
-          if (secObj && typeof secObj === 'object' && tag in secObj) {
-            section = secKey;
-            break;
+          if (secObj && typeof secObj === 'object') {
+            const cleanTag = tag.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const matchedKey = Object.keys(secObj).find(k => {
+              const cleanKey = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+              return cleanKey === cleanTag;
+            });
+            if (matchedKey) {
+              section = secKey;
+              mappedTag = matchedKey;
+              break;
+            }
           }
         }
       }

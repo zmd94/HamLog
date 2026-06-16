@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ShieldAlert, Database, HelpCircle, HardDrive, Check } from "lucide-react";
 import { Language, translations } from "../translations";
@@ -6,43 +6,45 @@ import { useModalRegistration } from "../lib/modalRegistry";
 
 interface AcknowledgeModalProps {
   language: Language;
+  currentView?: string;
 }
 
-export const AcknowledgeModal: React.FC<AcknowledgeModalProps> = ({ language }) => {
+export const AcknowledgeModal: React.FC<AcknowledgeModalProps> = ({ language, currentView }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [isInsideIframe] = useState(() => {
-    try {
-      return window.self !== window.top;
-    } catch {
-      return true; // Safe default
-    }
-  });
+  const lastViewRef = useRef<string | null>(null);
 
   const activeLang = language || "en";
   const t = translations[activeLang]?.friendlyWarning || translations.en.friendlyWarning;
 
   useEffect(() => {
-    // We don't show inside sandbox preview / iframes to avoid cluttering development
-    if (isInsideIframe) return;
+    if (currentView === "add" || currentView === "settings") {
+      const viewChanged = currentView !== lastViewRef.current;
+      lastViewRef.current = currentView;
 
-    const acknowledged = localStorage.getItem("hamlog_warning_acknowledged") === "true";
-    if (!acknowledged) {
-      // Small initial delay of 500ms when the app starts
-      const timer = setTimeout(() => {
-        setIsOpen(true);
-      }, 500);
-      return () => clearTimeout(timer);
+      if (viewChanged) {
+        const acknowledged = localStorage.getItem("hamlog_warning_acknowledged") === "true";
+        const acknowledgedLang = localStorage.getItem("hamlog_warning_acknowledged_lang");
+        
+        if (!acknowledged || acknowledgedLang !== activeLang) {
+          // Small initial delay of 500ms when visiting the page
+          const timer = setTimeout(() => {
+            setIsOpen(true);
+          }, 500);
+          return () => clearTimeout(timer);
+        }
+      }
+    } else {
+      lastViewRef.current = currentView || null;
     }
-  }, [isInsideIframe]);
+  }, [currentView, activeLang]);
 
   useModalRegistration(isOpen, () => {
-    // If user tries to press back or dismiss using Esc, we allow closing if they've read it.
-    // However, to enforce safety, we prefer them to click the Acknowledge button.
-    handleAcknowledge();
+    // Esc/dismiss block: Do nothing. Must click ACKNOWLEDGE to dismiss.
   }, "AcknowledgeModal");
 
   const handleAcknowledge = () => {
     localStorage.setItem("hamlog_warning_acknowledged", "true");
+    localStorage.setItem("hamlog_warning_acknowledged_lang", activeLang);
     setIsOpen(false);
     
     // Dispatch a custom event to notify PwaInstallModal that warning has been acknowledged
@@ -50,7 +52,7 @@ export const AcknowledgeModal: React.FC<AcknowledgeModalProps> = ({ language }) 
     window.dispatchEvent(new CustomEvent("warningAcknowledged"));
   };
 
-  if (!isOpen || isInsideIframe) return null;
+  if (!isOpen) return null;
 
   return (
     <AnimatePresence>
@@ -61,8 +63,7 @@ export const AcknowledgeModal: React.FC<AcknowledgeModalProps> = ({ language }) 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={handleAcknowledge}
-            className="absolute inset-0 bg-slate-950/70 backdrop-blur-md cursor-pointer"
+            className="absolute inset-0 bg-slate-950/70 backdrop-blur-md cursor-default"
           />
 
           {/* Modal Card */}
@@ -89,7 +90,7 @@ export const AcknowledgeModal: React.FC<AcknowledgeModalProps> = ({ language }) 
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight uppercase tracking-tight">
+                  <h3 id="friendly-warning-title" className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight uppercase tracking-tight">
                     {t.storageTitle}
                   </h3>
                 </div>
@@ -99,12 +100,12 @@ export const AcknowledgeModal: React.FC<AcknowledgeModalProps> = ({ language }) 
               <div className="flex flex-col gap-4 text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
                 <div className="flex gap-3 items-start bg-slate-50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
                   <HardDrive className="text-slate-400 shrink-0 mt-0.5" size={18} />
-                  <p>{t.storageDescription}</p>
+                  <p id="friendly-warning-description">{t.storageDescription}</p>
                 </div>
 
                 <div className="flex gap-3 items-start bg-amber-50/50 dark:bg-amber-950/20 p-4 rounded-2xl border border-amber-100/50 dark:border-amber-900/30">
                   <Database className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" size={18} />
-                  <p className="font-medium text-slate-800 dark:text-slate-200">
+                  <p id="friendly-warning-backup-notice" className="font-medium text-slate-800 dark:text-slate-200">
                     {t.backupNotice}
                   </p>
                 </div>
@@ -118,7 +119,7 @@ export const AcknowledgeModal: React.FC<AcknowledgeModalProps> = ({ language }) 
                   className="w-full py-4 rounded-2xl bg-amber-600 active:scale-[0.98] hover:bg-amber-700 text-white font-extrabold text-sm tracking-widest shadow-md shadow-amber-500/10 hover:shadow-lg hover:shadow-amber-500/20 active:shadow-none flex items-center justify-center gap-2.5 transition-all cursor-pointer border-0 uppercase"
                 >
                   <Check size={18} strokeWidth={3} />
-                  <span>{t.acknowledgeBtn}</span>
+                  <span id="friendly-warning-acknowledge-text">{t.acknowledgeBtn}</span>
                 </button>
               </div>
             </div>

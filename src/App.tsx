@@ -19,7 +19,7 @@ import { InstallModal } from "./components/InstallModal";
 import { AcknowledgeModal } from "./components/AcknowledgeModal";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "./lib/utils";
-import { closeAllModals } from "./lib/modalRegistry";
+import { closeAllModals, useModalRegistration } from "./lib/modalRegistry";
 
 import { ConfirmModal } from "./components/ConfirmModal";
 import { translations, Language, updateTranslations } from "./translations";
@@ -191,6 +191,7 @@ export default function App() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   const [modal, setModal] = useState<{ open: boolean; type: 'delete' | 'logout' | 'bulk_delete'; id?: string; ids?: string[]; isLoading?: boolean }>({ open: false, type: 'delete' });
+  useModalRegistration(modal.open && !!modal.isLoading && modal.type === 'logout', () => {}, "LogoutProcessingModal");
   const [toast, setToast] = useState<{ show: boolean; msg: string; type: ToastType }>({ show: false, msg: "", type: "success" });
   const [hideFab, setHideFab] = useState(false);
   const [editLogId, setEditLogId] = useState<string | null>(null);
@@ -334,6 +335,21 @@ export default function App() {
 
       // Check if user has open modals to close
       if (openModalsCount > 0) {
+        // Enforce blocking return/back or swipe-to-back for undismissable modals
+        const registered = (window as any).__registeredModals || [];
+        const hasUndismissable = registered.some((m: any) => 
+          m.id === "AcknowledgeModal" || 
+          m.id === "PayPalProcessingModal" ||
+          m.id === "LoginProcessingModal" ||
+          m.id === "DatabaseSyncProcessingModal" ||
+          m.id === "LogoutProcessingModal"
+        );
+        if (hasUndismissable) {
+          // Push state back to prevent escaping or going back
+          window.history.pushState({ depth: reactDepth }, "", window.location.href);
+          return;
+        }
+
         // Use our central cleaner to close all modals registered
         closeAllModals();
         
@@ -700,6 +716,7 @@ export default function App() {
 
       <AcknowledgeModal 
         language={settings.language || 'en'} 
+        currentView={currentView}
       />
 
       <ConfirmModal 

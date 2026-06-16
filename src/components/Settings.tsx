@@ -58,6 +58,8 @@ export const Settings: React.FC<SettingsProps> = ({
   useModalRegistration(showLocationPermissionModal, () => setShowLocationPermissionModal(false), "LocationPermissionModal");
   useModalRegistration(showInternetPermissionModal, () => setShowInternetPermissionModal(false), "InternetPermissionModal");
   useModalRegistration(isProcessingPayPal, () => {}, "PayPalProcessingModal");
+  useModalRegistration(isLoading, () => {}, "LoginProcessingModal");
+  useModalRegistration(isSyncing, () => {}, "DatabaseSyncProcessingModal");
 
   const [pendingInternetFeature, setPendingInternetFeature] = useState<'solar' | 'contest' | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -844,7 +846,7 @@ export const Settings: React.FC<SettingsProps> = ({
           icon: Sun,
           label: t.settings.solar,
           value: settings.showSolarStatus ? t.settings.statusOn : t.settings.statusOff,
-          showSyncButton: true,
+          showSyncButton: settings.showSolarStatus,
           onSync: handleSyncSolar,
           isSyncing: isSyncingSolar,
           action: () => {
@@ -868,7 +870,7 @@ export const Settings: React.FC<SettingsProps> = ({
           icon: Trophy,
           label: t.settings.contest,
           value: settings.showContestInfo ? t.settings.statusOn : t.settings.statusOff,
-          showSyncButton: true,
+          showSyncButton: settings.showContestInfo,
           onSync: handleSyncContests,
           isSyncing: isSyncingContests,
           action: () => {

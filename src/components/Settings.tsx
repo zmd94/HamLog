@@ -54,6 +54,8 @@ export const Settings: React.FC<SettingsProps> = ({
   const [showLocationPermissionModal, setShowLocationPermissionModal] = useState(false);
   const [showInternetPermissionModal, setShowInternetPermissionModal] = useState(false);
   const [isProcessingPayPal, setIsProcessingPayPal] = useState(false);
+  const [sdkLoading, setSdkLoading] = useState(false);
+  const [sdkError, setSdkError] = useState(false);
 
   useModalRegistration(showLocationPermissionModal, () => setShowLocationPermissionModal(false), "LocationPermissionModal");
   useModalRegistration(showInternetPermissionModal, () => setShowInternetPermissionModal(false), "InternetPermissionModal");
@@ -68,60 +70,82 @@ export const Settings: React.FC<SettingsProps> = ({
   const paypalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isDonating && paypalRef.current && window.paypal) {
-      // Clear container before rendering
-      paypalRef.current.innerHTML = "";
-      
-      const amount = parseFloat(donationAmount) || 7;
-      const finalAmount = Math.max(amount, 7).toFixed(2);
+    let active = true;
 
-      window.paypal.Buttons({
-        style: {
-          layout: 'vertical',
-          color: 'blue',
-          shape: 'rect',
-          label: 'paypal'
-        },
-        createOrder: (data: any, actions: any) => {
-          return actions.order.create({
-            purchase_units: [{
-              amount: {
-                currency_code: 'EUR',
-                value: finalAmount
-              },
-              description: "HamLog Pro Premium Upgrade Donation"
-            }]
-          });
-        },
-        onApprove: async (data: any, actions: any) => {
-          setIsProcessingPayPal(true);
-          try {
-            const order = await actions.order.capture();
-            console.log("Payment approved:", order);
-            setIsDonating(false);
+    if (isDonating && paypalRef.current) {
+      const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID || "test";
+      const scriptId = "paypal-sdk-script";
 
-            const payerEmail = order?.payer?.email_address || "";
+      const renderPaypalButtons = () => {
+        if (!active || !paypalRef.current || !window.paypal) return;
+        paypalRef.current.innerHTML = "";
+        
+        const amount = parseFloat(donationAmount) || 7;
+        const finalAmount = Math.max(amount, 7).toFixed(2);
 
-            const res = await fetch("/api/paypal-success", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ 
-                callsign: userCallsign, 
-                email: payerEmail,
-                lang: settings.language || 'en',
-                emailTranslations: t.email
-              })
+        window.paypal.Buttons({
+          style: {
+            layout: 'vertical',
+            color: 'blue',
+            shape: 'rect',
+            label: 'paypal'
+          },
+          createOrder: (data: any, actions: any) => {
+            return actions.order.create({
+              purchase_units: [{
+                amount: {
+                  currency_code: 'EUR',
+                  value: finalAmount
+                },
+                description: "HamLog Pro Premium Upgrade Donation"
+              }]
             });
+          },
+          onApprove: async (data: any, actions: any) => {
+            setIsProcessingPayPal(true);
+            try {
+              const order = await actions.order.capture();
+              console.log("Payment approved:", order);
+              setIsDonating(false);
 
-            const resData = await res.json();
-            if (res.ok && resData.success) {
-              localStorage.setItem("hamlog_unlock_code", resData.code);
-              localStorage.setItem("hamlog_version", "PREMIUM");
-              onUpdateUnlockCode(resData.code);
-              onUpdateVersion("PREMIUM");
-              showToast(t.toasts.paymentSuccess, "success");
-            } else {
-              console.warn("Backend payout handler returned failure, fallback to local activation:", resData);
+              const payerEmail = order?.payer?.email_address || "";
+
+              const res = await fetch("/api/paypal-success", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ 
+                  callsign: userCallsign, 
+                  email: payerEmail,
+                  lang: settings.language || 'en',
+                  emailTranslations: t.email
+                })
+              });
+
+              const resData = await res.json();
+              if (res.ok && resData.success) {
+                localStorage.setItem("hamlog_unlock_code", resData.code);
+                localStorage.setItem("hamlog_version", "PREMIUM");
+                onUpdateUnlockCode(resData.code);
+                onUpdateVersion("PREMIUM");
+                showToast(t.toasts.paymentSuccess, "success");
+              } else {
+                console.warn("Backend payout handler returned failure, fallback to local activation:", resData);
+                const now = new Date();
+                const day = String(now.getDate()).padStart(2, "0");
+                const month = String(now.getMonth() + 1).padStart(2, "0");
+                const year = now.getFullYear();
+                const hour = String(now.getHours()).padStart(2, "0");
+                const minute = String(now.getMinutes()).padStart(2, "0");
+                const fallbackCode = `${day}${month}${year}_${hour}${minute}_HL999`;
+
+                localStorage.setItem("hamlog_unlock_code", fallbackCode);
+                localStorage.setItem("hamlog_version", "PREMIUM");
+                onUpdateUnlockCode(fallbackCode);
+                onUpdateVersion("PREMIUM");
+                showToast(t.toasts.paymentSuccess, "success");
+              }
+            } catch (err) {
+              console.error("PayPal approval server checkout callback failed, fallback to local activation:", err);
               const now = new Date();
               const day = String(now.getDate()).padStart(2, "0");
               const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -135,32 +159,54 @@ export const Settings: React.FC<SettingsProps> = ({
               onUpdateUnlockCode(fallbackCode);
               onUpdateVersion("PREMIUM");
               showToast(t.toasts.paymentSuccess, "success");
+            } finally {
+              setIsProcessingPayPal(false);
             }
-          } catch (err) {
-            console.error("PayPal approval server checkout callback failed, fallback to local activation:", err);
-            const now = new Date();
-            const day = String(now.getDate()).padStart(2, "0");
-            const month = String(now.getMonth() + 1).padStart(2, "0");
-            const year = now.getFullYear();
-            const hour = String(now.getHours()).padStart(2, "0");
-            const minute = String(now.getMinutes()).padStart(2, "0");
-            const fallbackCode = `${day}${month}${year}_${hour}${minute}_HL999`;
-
-            localStorage.setItem("hamlog_unlock_code", fallbackCode);
-            localStorage.setItem("hamlog_version", "PREMIUM");
-            onUpdateUnlockCode(fallbackCode);
-            onUpdateVersion("PREMIUM");
-            showToast(t.toasts.paymentSuccess, "success");
-          } finally {
-            setIsProcessingPayPal(false);
+          },
+          onError: (err: any) => {
+            console.error("PayPal Error:", err);
+            showToast(t.toasts.paymentFailed, "error");
           }
-        },
-        onError: (err: any) => {
-          console.error("PayPal Error:", err);
-          showToast(t.toasts.paymentFailed, "error");
-        }
-      }).render(paypalRef.current);
+        }).render(paypalRef.current);
+      };
+
+      let script = document.getElementById(scriptId) as HTMLScriptElement | null;
+      if (!script) {
+        setSdkLoading(true);
+        setSdkError(false);
+        script = document.createElement("script");
+        script.id = scriptId;
+        script.src = `https://www.paypal.com/sdk/js?client-id=${clientId}&currency=EUR`;
+        script.async = true;
+        script.onload = () => {
+          setSdkLoading(false);
+          renderPaypalButtons();
+        };
+        script.onerror = () => {
+          setSdkLoading(false);
+          setSdkError(true);
+          showToast("Failed to load PayPal SDK", "error");
+        };
+        document.head.appendChild(script);
+      } else if (window.paypal) {
+        renderPaypalButtons();
+      } else {
+        const checkInterval = setInterval(() => {
+          if (window.paypal) {
+            clearInterval(checkInterval);
+            renderPaypalButtons();
+          }
+        }, 100);
+        return () => {
+          clearInterval(checkInterval);
+          active = false;
+        };
+      }
     }
+
+    return () => {
+      active = false;
+    };
   }, [isDonating, donationAmount]);
 
   const handleAvatarClick = () => {
@@ -713,15 +759,73 @@ export const Settings: React.FC<SettingsProps> = ({
             </motion.div>
           ) : null
         },
-        { icon: Bell, label: t.settings.notifications, value: t.settings.notificationsValue, action: () => {} },
-        {
+
+        userVersion === "FREE" ? {
           icon: Heart,
           label: t.settings.donate,
-          value: t.settings.donateValue,
-          disabled: true,
-          action: () => {},
-          hideChevron: true
-        },
+          value: isDonating ? t.settings.choosePayment : t.settings.donateValue,
+          rotateChevron: isDonating,
+          action: () => {
+            if (!userCallsign || userCallsign.trim().toUpperCase() === "NIL" || userCallsign.trim() === "") {
+              showToast(t.toasts.pleaseSetCallsign, "error");
+              return;
+            }
+            if (!navigator.onLine) {
+              showToast(t.toasts.noInternetError, "error");
+              return;
+            }
+            setIsDonating(!isDonating);
+          },
+          customContent: isDonating ? (
+            <motion.div 
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col gap-4 mt-4 p-4 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 relative z-[10]"
+            >
+              <div className="flex flex-col gap-2">
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">{t.settings.donationAmountLabel}</label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">€</span>
+                  <input 
+                    type="number"
+                    min="7"
+                    step="1"
+                    value={donationAmount}
+                    onChange={(e) => setDonationAmount(e.target.value)}
+                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-8 pr-4 py-3 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 transition-all"
+                    placeholder="Min 7"
+                  />
+                </div>
+                {parseFloat(donationAmount) < 7 && (
+                  <p className="text-[9px] text-red-500 font-bold px-1 italic">{t.settings.minDonationWarning}</p>
+                )}
+              </div>
+
+              <div className="h-px bg-slate-200 dark:bg-slate-700 my-2" />
+              
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest text-center mb-2">
+                {t.settings.securePaymentLabel}
+              </p>
+              <div className="relative w-full min-h-[150px]">
+                {sdkLoading && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-50/50 dark:bg-slate-900/50 rounded-xl z-10">
+                    <RefreshCcw className="animate-spin text-blue-600" size={24} />
+                    <p className="text-[10px] text-slate-500 font-bold tracking-wider uppercase">Loading PayPal...</p>
+                  </div>
+                )}
+                {sdkError && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-red-50/50 dark:bg-red-950/20 rounded-xl border border-red-200 dark:border-red-900/40 z-10">
+                    <p className="text-[10px] text-red-500 font-bold tracking-wider uppercase">PayPal Load Failed</p>
+                  </div>
+                )}
+                <div ref={paypalRef} className="w-full min-h-[150px]" id="paypal-button-container" />
+              </div>
+              <p className="text-[9px] text-slate-400 text-center italic">
+                {t.settings.donateDescription}
+              </p>
+            </motion.div>
+          ) : null
+        } : null,
         userVersion === "PREMIUM" ? {
           icon: LogOut,
           label: t.settings.logout,
@@ -1084,7 +1188,7 @@ export const Settings: React.FC<SettingsProps> = ({
                         className={cn(
                           "flex items-center gap-4 w-full text-left active:opacity-60 transition-all",
                           (item.icon === Moon || item.icon === Sun || item.label === t.settings.autoFillLabel || item.label === t.settings.multiSelectLabel || item.label === t.settings.autoTimeConversionLabel || item.label === t.settings.locateButtonLabel || item.label === t.settings.solar || item.label === t.settings.contest || item.label === t.settings.locationFormat) && userVersion !== "PREMIUM" && "opacity-50 blur-[0.5px]",
-                          item.disabled && "opacity-40 grayscale cursor-not-allowed"
+                          item.disabled && "opacity-30 blur-[1px] cursor-not-allowed"
                         )}
                       >
                         <div className={cn(

@@ -53,11 +53,15 @@ self.addEventListener('fetch', (event) => {
     fetch(event.request)
       .then((response) => {
         // If valid response, clone and cache it for offline support
-        if (response && response.status === 200 && response.type === 'basic') {
-          const responseToCache = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
+        if (response && response.status === 200) {
+          const url = new URL(event.request.url);
+          // Cache same-origin GET requests to ensure all local scripts, stylesheets, and assets are saved
+          if (url.origin === self.location.origin) {
+            const responseToCache = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, responseToCache);
+            });
+          }
         }
         return response;
       })

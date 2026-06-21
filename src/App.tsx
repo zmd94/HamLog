@@ -27,6 +27,8 @@ import { translations, Language, updateTranslations } from "./translations";
 import { Toast, ToastType } from "./components/Toast";
 import { syncLanguages } from "./lib/translationSync";
 import { getItem, setItem, requestPersistentStorage } from "./lib/indexedDB";
+import { syncLogsToGoogleSheet } from "./lib/googleDriveSync";
+import { logoutGoogleCheck } from "./lib/googleAuth";
 
 export default function App() {
   const [logs, setLogs] = useState<QSO[]>(() => {
@@ -218,6 +220,20 @@ export default function App() {
     if (!isDbInitialized) return;
     localStorage.setItem("hamlog_logs", JSON.stringify(logs));
     setItem("hamlog_logs", logs);
+
+    const silentCloudBackup = async () => {
+      try {
+        const token = localStorage.getItem("hamlog_g_token_cache");
+        const sheetId = localStorage.getItem("hamlog_google_sheet_id");
+        if (token && sheetId) {
+          await syncLogsToGoogleSheet(token, sheetId, logs);
+          console.log("Background Google Sheets sync completed successfully.");
+        }
+      } catch (e) {
+        console.warn("Background Google Sheets sync failed:", e);
+      }
+    };
+    silentCloudBackup();
   }, [logs, isDbInitialized]);
 
   useEffect(() => {
@@ -469,6 +485,13 @@ export default function App() {
         const data = await response.json();
   
         if (response.ok) {
+          // Break cloud connection automatically if logging out
+          try {
+            await logoutGoogleCheck();
+          } catch (gErr) {
+            console.error("Failed to disconnect Google during logout", gErr);
+          }
+          
           setUserVersion("FREE");
           setUnlockCode("");
           setSettings(prev => ({ 

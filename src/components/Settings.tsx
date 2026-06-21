@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
-import { User, Shield, Download, Upload, LogOut, ChevronRight, Moon, Sun, Bell, Database, Clock, Calendar, Layout, CheckSquare, Square, Trash2, RefreshCcw, MapPin, Trophy, Heart, Languages } from "lucide-react";
+import { User, Shield, Download, Upload, LogOut, ChevronRight, Moon, Sun, Bell, Database, Clock, Calendar, Layout, CheckSquare, Square, Trash2, RefreshCcw, MapPin, Trophy, Heart, Languages, Cloud } from "lucide-react";
+import { initAuth, googleSignIn, getAccessToken, logoutGoogleCheck } from "../lib/googleAuth";
+import { findOrCreateHamLogSheet, syncLogsToGoogleSheet, fetchLogsFromGoogleSheet } from "../lib/googleDriveSync";
 import { motion, AnimatePresence } from "motion/react";
 import { cn } from "../lib/utils";
 import { UserSettings, QSO } from "../types";
@@ -57,11 +59,35 @@ export const Settings: React.FC<SettingsProps> = ({
   const [sdkLoading, setSdkLoading] = useState(false);
   const [sdkError, setSdkError] = useState(false);
 
+  const [googleUser, setGoogleUser] = useState<any>(null);
+  const [googleToken, setGoogleToken] = useState<string | null>(null);
+  const [googleSheetId, setGoogleSheetId] = useState<string | null>(localStorage.getItem("hamlog_google_sheet_id"));
+  const [isCloudLoading, setIsCloudLoading] = useState(false);
+  const [isSyncingCloud, setIsSyncingCloud] = useState(false);
+  const [showCloudStorageModal, setShowCloudStorageModal] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = initAuth(
+      (user, token) => {
+        setGoogleUser(user);
+        setGoogleToken(token);
+      },
+      () => {
+        setGoogleUser(null);
+        setGoogleToken(null);
+      }
+    );
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
   useModalRegistration(showLocationPermissionModal, () => setShowLocationPermissionModal(false), "LocationPermissionModal");
   useModalRegistration(showInternetPermissionModal, () => setShowInternetPermissionModal(false), "InternetPermissionModal");
   useModalRegistration(isProcessingPayPal, () => {}, "PayPalProcessingModal");
   useModalRegistration(isLoading, () => {}, "LoginProcessingModal");
   useModalRegistration(isSyncing, () => {}, "DatabaseSyncProcessingModal");
+  useModalRegistration(showCloudStorageModal, () => setShowCloudStorageModal(false), "CloudStorageModal");
 
   const [pendingInternetFeature, setPendingInternetFeature] = useState<'solar' | 'contest' | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -208,6 +234,129 @@ export const Settings: React.FC<SettingsProps> = ({
       active = false;
     };
   }, [isDonating, donationAmount]);
+
+  const handleConnectCloud = async () => {
+    setIsCloudLoading(true);
+    try {
+      const result = await googleSignIn();
+      if (result) {
+        setGoogleUser(result.user);
+        setGoogleToken(result.accessToken);
+        showToast(t.settings.cloudStorageToastConnected, "success");
+        
+        // Find or create "HamLog" spreadsheet immediately!
+        showToast(t.settings.cloudStorageToastSettingUp, "info");
+        const sheetId = await findOrCreateHamLogSheet(result.accessToken);
+        setGoogleSheetId(sheetId);
+        showToast(t.settings.cloudStorageToastReady, "success");
+      }
+    } catch (error) {
+      console.error(error);
+      showToast(t.settings.cloudStorageToastFailedConnect, "error");
+    } finally {
+      setIsCloudLoading(false);
+    }
+  };
+
+  const handleDisconnectCloud = async () => {
+    setIsCloudLoading(true);
+    try {
+      await logoutGoogleCheck();
+      setGoogleUser(null);
+      setGoogleToken(null);
+      setGoogleSheetId(null);
+      showToast(t.settings.cloudStorageToastDisconnected, "info");
+    } catch (error) {
+      console.error(error);
+      showToast(t.settings.cloudStorageToastFailedDisconnect, "error");
+    } finally {
+      setIsCloudLoading(false);
+    }
+  };
+
+  const handleCloudUpload = async () => {
+    if (!googleToken || !googleSheetId) {
+      showToast(t.settings.cloudStorageToastFirstConnect, "error");
+      return;
+    }
+    const confirm = window.confirm(t.settings.cloudStorageConfirmUpload);
+    if (!confirm) return;
+
+    setIsSyncingCloud(true);
+    try {
+      await syncLogsToGoogleSheet(googleToken, googleSheetId, logs);
+      showToast(t.settings.cloudStorageToastUploaded, "success");
+    } catch (error) {
+      console.error(error);
+      showToast(t.settings.cloudStorageToastFailedUpload, "error");
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  };
+
+  const handleCloudDownload = async () => {
+    if (!googleToken || !googleSheetId) {
+      showToast(t.settings.cloudStorageToastFirstConnect, "error");
+      return;
+    }
+    const confirm = window.confirm(t.settings.cloudStorageConfirmDownload);
+    if (!confirm) return;
+
+    setIsSyncingCloud(true);
+    try {
+      const remoteLogs = await fetchLogsFromGoogleSheet(googleToken, googleSheetId);
+      onUpdateLogs(remoteLogs);
+      showToast(
+        t.settings.cloudStorageToastDownloaded.replace("{count}", String(remoteLogs.length)),
+        "success"
+      );
+    } catch (error) {
+      console.error(error);
+      showToast(t.settings.cloudStorageToastFailedDownload, "error");
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  };
+
+  const handleCloudMerge = async () => {
+    if (!googleToken || !googleSheetId) {
+      showToast(t.settings.cloudStorageToastFirstConnect, "error");
+      return;
+    }
+    const confirm = window.confirm(t.settings.cloudStorageConfirmMerge);
+    if (!confirm) return;
+
+    setIsSyncingCloud(true);
+    try {
+      const remoteLogs = await fetchLogsFromGoogleSheet(googleToken, googleSheetId);
+      
+      const mergedMap = new Map<string, QSO>();
+      
+      remoteLogs.forEach(log => {
+        if (log.id) mergedMap.set(log.id, log);
+      });
+      
+      logs.forEach(log => {
+        if (log.id) mergedMap.set(log.id, log);
+      });
+      
+      const mergedList = Array.from(mergedMap.values());
+      
+      onUpdateLogs(mergedList);
+      
+      await syncLogsToGoogleSheet(googleToken, googleSheetId, mergedList);
+      
+      showToast(
+        t.settings.cloudStorageToastMerged.replace("{count}", String(mergedList.length)),
+        "success"
+      );
+    } catch (error) {
+      console.error(error);
+      showToast(t.settings.cloudStorageToastFailedMerge, "error");
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  };
 
   const handleAvatarClick = () => {
     if (userVersion !== "PREMIUM") {
@@ -1073,6 +1222,18 @@ export const Settings: React.FC<SettingsProps> = ({
           value: settings.locateButtonEnabled ? t.settings.statusOn : t.settings.statusOff,
           action: handleToggleLocateButton
         },
+        {
+          icon: Cloud,
+          label: t.settings.cloudStorageLabel,
+          value: googleToken ? t.settings.statusOn : t.settings.statusOff,
+          action: () => {
+            if (userVersion !== "PREMIUM") {
+              showToast(t.toasts.toastCloudStoragePremium, "info");
+              return;
+            }
+            setShowCloudStorageModal(true);
+          }
+        },
         { icon: Upload, label: t.settings.import, value: t.settings.importDesc, action: () => importInputRef.current?.click() },
         { icon: Download, label: t.settings.backup, value: t.settings.backupDesc, action: handleBackup },
         { icon: RefreshCcw, label: t.settings.restore, value: t.settings.restoreDesc, action: () => backupInputRef.current?.click() },
@@ -1187,7 +1348,7 @@ export const Settings: React.FC<SettingsProps> = ({
                         disabled={item.disabled}
                         className={cn(
                           "flex items-center gap-4 w-full text-left active:opacity-60 transition-all",
-                          (item.icon === Moon || item.icon === Sun || item.label === t.settings.autoFillLabel || item.label === t.settings.multiSelectLabel || item.label === t.settings.autoTimeConversionLabel || item.label === t.settings.locateButtonLabel || item.label === t.settings.solar || item.label === t.settings.contest || item.label === t.settings.locationFormat) && userVersion !== "PREMIUM" && "opacity-50 blur-[0.5px]",
+                          (item.icon === Moon || item.icon === Sun || item.label === t.settings.autoFillLabel || item.label === t.settings.multiSelectLabel || item.label === t.settings.autoTimeConversionLabel || item.label === t.settings.locateButtonLabel || item.label === t.settings.solar || item.label === t.settings.contest || item.label === t.settings.locationFormat || item.label === t.settings.cloudStorageLabel) && userVersion !== "PREMIUM" && "opacity-50 blur-[0.5px]",
                           item.disabled && "opacity-30 blur-[1px] cursor-not-allowed"
                         )}
                       >
@@ -1316,6 +1477,143 @@ export const Settings: React.FC<SettingsProps> = ({
                    </button>
                 </div>
              </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showCloudStorageModal && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-black/40 backdrop-blur-md">
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="bg-white dark:bg-slate-800 w-full max-w-md rounded-[32px] overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700 p-8 flex flex-col gap-6"
+            >
+              <div className="flex flex-col items-center text-center mt-3 gap-4 relative">
+                <button 
+                  onClick={() => setShowCloudStorageModal(false)}
+                  className="absolute -top-3 -right-3 p-1.5 px-3 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400 dark:text-slate-500 transition-all font-bold text-sm cursor-pointer"
+                >
+                  ✕
+                </button>
+
+                <div className="relative">
+                  <div className="absolute inset-0 rounded-3xl bg-blue-500/25 blur-xl animate-pulse" />
+                  <div className="relative w-16 h-16 rounded-2xl bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                    <Cloud size={32} strokeWidth={2.2} />
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight uppercase tracking-tight">
+                    {t.settings.cloudStorageModalTitle}
+                  </h3>
+                </div>
+              </div>
+
+              {googleToken ? (
+                <div className="flex flex-col gap-4">
+                  <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40 flex items-center gap-3">
+                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[10px] font-black text-emerald-800 dark:text-emerald-400 uppercase tracking-wider">
+                        {t.settings.cloudStorageConnectedTo}
+                      </p>
+                      {googleUser && (
+                        <p className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                          {googleUser.email}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800 flex flex-col gap-1">
+                    <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                      {t.settings.cloudStorageTargetFile}
+                    </p>
+                    <p className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                      📁 HamLog (Spreadsheet)
+                    </p>
+                    {googleSheetId && (
+                      <a 
+                        href={`https://docs.google.com/spreadsheets/d/${googleSheetId}/edit`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] font-bold text-blue-605 dark:text-blue-400 hover:underline mt-1 inline-block"
+                      >
+                        {t.settings.cloudStorageOpenSheets}
+                      </a>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-2.5 mt-2">
+                    <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">
+                      {t.settings.cloudStorageActionsTitle}
+                    </p>
+
+                    <button
+                      onClick={handleCloudUpload}
+                      disabled={isSyncingCloud}
+                      className="w-full flex items-center justify-between p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 text-blue-700 dark:text-blue-400 transition-all font-bold text-xs cursor-pointer active:scale-95"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Upload size={14} />
+                        {t.settings.cloudStorageUpload}
+                      </span>
+                      <ChevronRight size={14} />
+                    </button>
+
+                    <button
+                      onClick={handleCloudDownload}
+                      disabled={isSyncingCloud}
+                      className="w-full flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-all font-bold text-xs cursor-pointer active:scale-95"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Download size={14} />
+                        {t.settings.cloudStorageDownload}
+                      </span>
+                      <ChevronRight size={14} />
+                    </button>
+
+                    <button
+                      onClick={handleCloudMerge}
+                      disabled={isSyncingCloud}
+                      className="w-full flex items-center justify-between p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/20 hover:bg-amber-100 dark:hover:bg-amber-900/30 text-amber-700 dark:text-amber-400 transition-all font-bold text-xs cursor-pointer active:scale-95"
+                    >
+                      <span className="flex items-center gap-2">
+                        <RefreshCcw size={14} className={isSyncingCloud ? "animate-spin" : ""} />
+                        {t.settings.cloudStorageMerge}
+                      </span>
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+
+                  <button 
+                    onClick={handleDisconnectCloud}
+                    disabled={isSyncingCloud}
+                    className="w-full py-3.5 rounded-xl border border-rose-200 dark:border-rose-900/40 hover:bg-rose-50 dark:hover:bg-rose-950/10 text-rose-600 dark:text-rose-400 font-black text-[10px] uppercase tracking-wider mt-4 transition-all cursor-pointer active:scale-95"
+                  >
+                    {t.settings.cloudStorageDisconnectButton}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-6">
+                  <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed text-center px-4 font-medium">
+                    {t.settings.cloudStorageConnectInfo}
+                  </p>
+
+                  <button 
+                    onClick={handleConnectCloud}
+                    disabled={isCloudLoading}
+                    className="w-full py-4 rounded-2xl bg-blue-600 active:scale-[0.98] hover:bg-blue-700 text-white font-extrabold text-sm tracking-widest shadow-md shadow-blue-500/10 hover:shadow-lg hover:shadow-blue-500/20 active:shadow-none flex items-center justify-center gap-2.5 transition-all cursor-pointer border-0 uppercase"
+                  >
+                    <Cloud size={18} strokeWidth={3} className={isCloudLoading ? "animate-pulse" : ""} />
+                    <span>{t.settings.cloudStorageConnectButton}</span>
+                  </button>
+                </div>
+              )}
+            </motion.div>
           </div>
         )}
       </AnimatePresence>

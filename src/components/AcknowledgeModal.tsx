@@ -85,7 +85,7 @@ export const AcknowledgeModal: React.FC<AcknowledgeModalProps> = ({ language, cu
                 <div className="relative">
                   <div className="absolute inset-0 rounded-3xl bg-amber-500/25 blur-xl animate-pulse" />
                   <div className="relative w-16 h-16 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 flex items-center justify-center text-amber-600 dark:text-amber-400">
-                    <ShieldAlert size={32} strokeWidth={2.2} />
+                    <HardDrive size={32} strokeWidth={2.2} />
                   </div>
                 </div>
 
@@ -97,18 +97,11 @@ export const AcknowledgeModal: React.FC<AcknowledgeModalProps> = ({ language, cu
               </div>
 
               {/* Informative Content Block */}
-              <div className="flex flex-col gap-4 text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
-                <div className="flex gap-3 items-start bg-slate-50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
-                  <HardDrive className="text-slate-400 shrink-0 mt-0.5" size={18} />
-                  <p id="friendly-warning-description">{t.storageDescription}</p>
-                </div>
-
-                <div className="flex gap-3 items-start bg-amber-50/50 dark:bg-amber-950/20 p-4 rounded-2xl border border-amber-100/50 dark:border-amber-900/30">
-                  <Database className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" size={18} />
-                  <p id="friendly-warning-backup-notice" className="font-medium text-slate-800 dark:text-slate-200">
-                    {t.backupNotice}
-                  </p>
-                </div>
+              <div className="flex flex-col gap-5 text-slate-600 dark:text-slate-300 text-sm leading-relaxed text-center px-4 font-medium">
+                <p id="friendly-warning-description">{t.storageDescription}</p>
+                <p id="friendly-warning-backup-notice" className="font-semibold text-amber-600 dark:text-amber-400">
+                  {t.backupNotice}
+                </p>
               </div>
 
               {/* Acknowledge Button */}

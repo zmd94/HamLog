@@ -120,6 +120,35 @@ export type TranslationSchema = {
     autoFillLabel: string;
     multiSelectLabel: string;
     locateButtonLabel: string;
+    cloudStorageLabel: string;
+    cloudStorageDesc: string;
+    cloudStorageModalTitle: string;
+    cloudStorageConnectInfo: string;
+    cloudStorageConnectButton: string;
+    cloudStorageConnectedTo: string;
+    cloudStorageTargetFile: string;
+    cloudStorageOpenSheets: string;
+    cloudStorageActionsTitle: string;
+    cloudStorageUpload: string;
+    cloudStorageDownload: string;
+    cloudStorageMerge: string;
+    cloudStorageDisconnectButton: string;
+    cloudStorageToastConnected: string;
+    cloudStorageToastSettingUp: string;
+    cloudStorageToastReady: string;
+    cloudStorageToastFailedConnect: string;
+    cloudStorageToastDisconnected: string;
+    cloudStorageToastFailedDisconnect: string;
+    cloudStorageToastFirstConnect: string;
+    cloudStorageConfirmUpload: string;
+    cloudStorageToastUploaded: string;
+    cloudStorageToastFailedUpload: string;
+    cloudStorageConfirmDownload: string;
+    cloudStorageToastDownloaded: string;
+    cloudStorageToastFailedDownload: string;
+    cloudStorageConfirmMerge: string;
+    cloudStorageToastMerged: string;
+    cloudStorageToastFailedMerge: string;
     appearanceTitle: string;
     themeModeLabel: string;
     themeModeDark: string;
@@ -194,6 +223,7 @@ export type TranslationSchema = {
     toastMultiSelectOn: string;
     toastMultiSelectOff: string;
     toastThemePremium: string;
+    toastCloudStoragePremium: string;
     toastThemeLight: string;
     toastThemeDark: string;
     locationUpdatedSuccess: string;
@@ -406,6 +436,35 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       autoFillLabel: "Auto-Fill Data",
       multiSelectLabel: "Multi-Select QSO",
       locateButtonLabel: "Locate Button",
+      cloudStorageLabel: "Cloud Storage",
+      cloudStorageDesc: "Sync logs & backup online to private Google Sheets",
+      cloudStorageModalTitle: "Cloud Storage",
+      cloudStorageConnectInfo: "Integrate your Google account to create a private online database using Google Sheets. A file named 'HamLog' will be automatically created.",
+      cloudStorageConnectButton: "CONNECT",
+      cloudStorageConnectedTo: "Connected to Google",
+      cloudStorageTargetFile: "Target File",
+      cloudStorageOpenSheets: "Open in Google Sheets ↗",
+      cloudStorageActionsTitle: "Synchronization Actions",
+      cloudStorageUpload: "Upload local data to Cloud",
+      cloudStorageDownload: "Download Cloud data to local",
+      cloudStorageMerge: "Merge local & Cloud data",
+      cloudStorageDisconnectButton: "Disconnect Google Account",
+      cloudStorageToastConnected: "Connected to Google Sheets",
+      cloudStorageToastSettingUp: "Setting up 'HamLog' Spreadsheet...",
+      cloudStorageToastReady: "'HamLog' Spreadsheet ready!",
+      cloudStorageToastFailedConnect: "Failed to connect to Google",
+      cloudStorageToastDisconnected: "Disconnected from Google Sheets",
+      cloudStorageToastFailedDisconnect: "Failed to disconnect",
+      cloudStorageToastFirstConnect: "Please connect your Google account first",
+      cloudStorageConfirmUpload: "Are you sure you want to upload all QSO logs to Google Sheets? This will overwrite the existing content.",
+      cloudStorageToastUploaded: "QSO logs successfully uploaded to Google Sheets!",
+      cloudStorageToastFailedUpload: "Upload failed",
+      cloudStorageConfirmDownload: "Are you sure you want to download all QSO logs from Google Sheets? This will overwrite your local logs.",
+      cloudStorageToastDownloaded: "Successfully pulled {count} logs from Google Sheets!",
+      cloudStorageToastFailedDownload: "Download failed",
+      cloudStorageConfirmMerge: "Merge local and Google Sheets log data based on unique QSO IDs?",
+      cloudStorageToastMerged: "Success! {count} total QSO records merged.",
+      cloudStorageToastFailedMerge: "Merge failed",
       appearanceTitle: "Appearance",
       themeModeLabel: "Theme Mode",
       themeModeDark: "Dark Mode Active",
@@ -480,6 +539,7 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       toastMultiSelectOn: "Multi-Select turned ON",
       toastMultiSelectOff: "Multi-Select turned OFF",
       toastThemePremium: "Theme switching is a Premium feature",
+      toastCloudStoragePremium: "Cloud Storage is a Premium feature",
       toastThemeLight: "Switched to Light Mode",
       toastThemeDark: "Switched to Dark Mode",
       locationUpdatedSuccess: "Location updated successfully",
@@ -702,6 +762,35 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       autoFillLabel: "Isian Automatik Data",
       multiSelectLabel: "Pilihan Pelbagai QSO",
       locateButtonLabel: "Butang Lokasi",
+      cloudStorageLabel: "Satelit Awan (Cloud Storage)",
+      cloudStorageDesc: "Simpan & sandar logs secara dalam talian ke Google Sheets",
+      cloudStorageModalTitle: "Penyimpanan Awan",
+      cloudStorageConnectInfo: "Hubungkan akaun Google anda untuk membina pangkalan data dalam talian peribadi menggunakan Google Sheets. Fail bertajuk 'HamLog' akan dijanakan secara automatik.",
+      cloudStorageConnectButton: "SAMBUNG",
+      cloudStorageConnectedTo: "Tersambung ke Google",
+      cloudStorageTargetFile: "Fail Sasaran",
+      cloudStorageOpenSheets: "Buka di Google Sheets ↗",
+      cloudStorageActionsTitle: "Tindakan Penyegerakan",
+      cloudStorageUpload: "Muat naik data tempatan",
+      cloudStorageDownload: "Muat turun data Cloud",
+      cloudStorageMerge: "Gabung data tempatan & Cloud",
+      cloudStorageDisconnectButton: "Putuskan Sambungan Google",
+      cloudStorageToastConnected: "Tersambung ke Google Sheets",
+      cloudStorageToastSettingUp: "Menyediakan Google Sheet 'HamLog'...",
+      cloudStorageToastReady: "Google Sheet 'HamLog' sedia!",
+      cloudStorageToastFailedConnect: "Gagal menyambung ke Google",
+      cloudStorageToastDisconnected: "Terputus sambungan dari Google Sheets",
+      cloudStorageToastFailedDisconnect: "Gagal memutuskan sambungan",
+      cloudStorageToastFirstConnect: "Sila sambungkan akaun Google anda terlebih dahulu",
+      cloudStorageConfirmUpload: "Adakah anda pasti mahu memuat naik semua log QSO ke Google Sheets? Ini akan menggantikan kandungan sedia ada.",
+      cloudStorageToastUploaded: "Log QSO berjaya dimuat naik ke Google Sheets!",
+      cloudStorageToastFailedUpload: "Muat naik gagal",
+      cloudStorageConfirmDownload: "Adakah anda pasti mahu memuat turun semua log QSO dari Google Sheets? Ini akan menggantikan log tempatan anda.",
+      cloudStorageToastDownloaded: "Berjaya ditarik {count} log dari Google Sheets!",
+      cloudStorageToastFailedDownload: "Muat turun gagal",
+      cloudStorageConfirmMerge: "Gabungkan data tempatan dan Google Sheets berdasarkan ID unik QSO?",
+      cloudStorageToastMerged: "Selesai! {count} total rekod QSO telah digabungkan.",
+      cloudStorageToastFailedMerge: "Merge gagal",
       appearanceTitle: "Rupa Paras",
       themeModeLabel: "Mod Tema",
       themeModeDark: "Mod Gelap Aktif",
@@ -776,6 +865,7 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       toastMultiSelectOn: "Pilihan Pelbagai ditukar ke AKTIF",
       toastMultiSelectOff: "Pilihan Pelbagai ditukar ke MATI",
       toastThemePremium: "Penukaran tema adalah fungsi Premium",
+      toastCloudStoragePremium: "Penyimpanan Awan adalah fungsi Premium",
       toastThemeLight: "Ditukar ke Mod Terang",
       toastThemeDark: "Ditukar ke Mod Gelap",
       locationUpdatedSuccess: "Lokasi berjaya dikemaskini!",

@@ -226,6 +226,7 @@ export type TranslationSchema = {
     toastCloudStoragePremium: string;
     toastThemeLight: string;
     toastThemeDark: string;
+    toastCallsignUpdated: string;
     locationUpdatedSuccess: string;
     locationUpdatedError: string;
     invalidDateFormat: string;
@@ -542,6 +543,7 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       toastCloudStoragePremium: "Cloud Storage is a Premium feature",
       toastThemeLight: "Switched to Light Mode",
       toastThemeDark: "Switched to Dark Mode",
+      toastCallsignUpdated: "Callsign updated to {call}",
       locationUpdatedSuccess: "Location updated successfully",
       locationUpdatedError: "Error getting location. Check permissions.",
       invalidDateFormat: "Invalid DATE format! Expected: ",
@@ -868,6 +870,7 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       toastCloudStoragePremium: "Penyimpanan Awan adalah fungsi Premium",
       toastThemeLight: "Ditukar ke Mod Terang",
       toastThemeDark: "Ditukar ke Mod Gelap",
+      toastCallsignUpdated: "Callsign dikemaskini kepada {call}",
       locationUpdatedSuccess: "Lokasi berjaya dikemaskini!",
       locationUpdatedError: "Gagal mendapatkan lokasi. Sila semak kebenaran akses.",
       invalidDateFormat: "Format TARIKH tidak sah! Dijangka: ",

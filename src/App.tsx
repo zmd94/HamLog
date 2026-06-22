@@ -461,7 +461,7 @@ export default function App() {
 
   const handleUpdateCallsign = (call: string) => {
     setUserCallsign(call);
-    showToast(`Callsign updated to ${call}`);
+    showToast(t.toasts.toastCallsignUpdated.replace("{call}", call));
   };
 
   const handleConfirmAction = async () => {

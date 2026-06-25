@@ -44,6 +44,8 @@ export const Settings: React.FC<SettingsProps> = ({
   const t = translations[settings.language || 'en'];
   const [isEditing, setIsEditing] = useState(false);
   const [isChangingLanguage, setIsChangingLanguage] = useState(false);
+  const [isChangingUpdateSettings, setIsChangingUpdateSettings] = useState(false);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const [tempCallsign, setTempCallsign] = useState(userCallsign);
   const [isUnlocking, setIsUnlocking] = useState(false);
   const [unlockCode, setUnlockCode] = useState("");
@@ -86,6 +88,7 @@ export const Settings: React.FC<SettingsProps> = ({
   useModalRegistration(showInternetPermissionModal, () => setShowInternetPermissionModal(false), "InternetPermissionModal");
   useModalRegistration(isProcessingPayPal, () => {}, "PayPalProcessingModal");
   useModalRegistration(isLoading, () => {}, "LoginProcessingModal");
+  useModalRegistration(isCheckingUpdate, () => {}, "LoginProcessingModal");
   useModalRegistration(isSyncing, () => {}, "DatabaseSyncProcessingModal");
   useModalRegistration(showCloudStorageModal, () => setShowCloudStorageModal(false), "CloudStorageModal");
 
@@ -825,6 +828,48 @@ export const Settings: React.FC<SettingsProps> = ({
     }
   };
 
+  const handleCheckNow = async () => {
+    setIsCheckingUpdate(true);
+    setIsChangingUpdateSettings(false);
+    let updateFound = false;
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          const onUpdateFound = () => {
+            updateFound = true;
+          };
+          reg.addEventListener('updatefound', onUpdateFound);
+          
+          await reg.update();
+          
+          // Also fetch to check connectivity
+          await fetch('/manifest.json?t=' + Date.now());
+          
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          reg.removeEventListener('updatefound', onUpdateFound);
+        } else {
+          await fetch('/manifest.json?t=' + Date.now());
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+      } else {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+    } catch (err) {
+      console.warn("Manual update check failed:", err);
+    } finally {
+      setIsCheckingUpdate(false);
+      localStorage.setItem("hamlog_last_update_check", Date.now().toString());
+      if (updateFound) {
+        showToast(t.settings.toastLatestUpdateInstalling, "info");
+      } else {
+        showToast(t.settings.toastYouAreUpToDate, "success");
+      }
+      onUpdateSettings(prev => ({ ...prev, systemUpdateInterval: 'EVERY WEEK' }));
+    }
+  };
+
   const sections = [
     {
       title: t.settings.profile,
@@ -1008,6 +1053,66 @@ export const Settings: React.FC<SettingsProps> = ({
               >
                 {t.settings.verify}
               </button>
+            </motion.div>
+          ) : null
+        },
+        {
+          icon: RefreshCcw,
+          label: t.settings.systemUpdateLabel,
+          value: isChangingUpdateSettings 
+            ? t.settings.systemUpdateValue 
+            : (settings.systemUpdateInterval 
+                ? (settings.systemUpdateInterval === 'EVERY DAY' 
+                    ? t.settings.everyDay 
+                    : settings.systemUpdateInterval === 'EVERY WEEK' 
+                      ? t.settings.everyWeek 
+                      : t.settings.everyMonth) 
+                : t.settings.everyWeek),
+          rotateChevron: isChangingUpdateSettings,
+          action: () => {
+            setIsChangingUpdateSettings(!isChangingUpdateSettings);
+            setIsEditing(false);
+            setIsChangingLanguage(false);
+            setIsUnlocking(false);
+          },
+          customContent: isChangingUpdateSettings ? (
+            <motion.div 
+              initial={{ opacity: 0, y: -5 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col gap-2 w-full mt-4 p-2 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700"
+            >
+              {[
+                { key: 'CHECK NOW', label: t.settings.checkNow, isAction: true },
+                { key: 'EVERY DAY', label: t.settings.everyDay },
+                { key: 'EVERY WEEK', label: t.settings.everyWeek },
+                { key: 'EVERY MONTH', label: t.settings.everyMonth },
+              ].map((opt) => {
+                const isSelected = !opt.isAction && (settings.systemUpdateInterval === opt.key || (!settings.systemUpdateInterval && opt.key === 'EVERY WEEK'));
+                return (
+                  <button
+                    key={opt.key}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (opt.isAction) {
+                        handleCheckNow();
+                      } else {
+                        onUpdateSettings(prev => ({ ...prev, systemUpdateInterval: opt.key as any }));
+                        setIsChangingUpdateSettings(false);
+                        showToast(`${t.settings.systemUpdateLabel}: ${opt.label}`);
+                      }
+                    }}
+                    className={cn(
+                      "w-full px-4 py-3 rounded-xl text-left text-sm font-bold transition-all flex items-center justify-between border-0 cursor-pointer",
+                      isSelected 
+                        ? "bg-blue-600 text-white shadow-lg shadow-blue-600/20" 
+                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 bg-transparent"
+                    )}
+                  >
+                    <span>{opt.label}</span>
+                    {isSelected && <CheckSquare size={16} />}
+                  </button>
+                );
+              })}
             </motion.div>
           ) : null
         },
@@ -1623,6 +1728,15 @@ export const Settings: React.FC<SettingsProps> = ({
         isLoading={true}
         title={t.settings.verifyLoginTitle}
         message={t.settings.verifyLoginProgress}
+        onConfirm={() => {}}
+        onCancel={() => {}}
+      />
+
+      <ConfirmModal 
+        isOpen={isCheckingUpdate}
+        isLoading={true}
+        title={t.settings.toastCheckingForUpdate}
+        message=""
         onConfirm={() => {}}
         onCancel={() => {}}
       />

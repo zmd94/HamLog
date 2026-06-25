@@ -39,6 +39,7 @@ export interface UserSettings {
   multiSelectEnabled: boolean;
   locateButtonEnabled: boolean;
   internetPermissionGranted: boolean;
+  systemUpdateInterval?: 'EVERY DAY' | 'EVERY WEEK' | 'EVERY MONTH';
   visibleFields: {
     power: boolean;
     myQth: boolean;

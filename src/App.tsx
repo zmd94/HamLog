@@ -55,6 +55,7 @@ export default function App() {
       multiSelectEnabled: false,
       locateButtonEnabled: false,
       internetPermissionGranted: false,
+      systemUpdateInterval: 'EVERY WEEK',
       showSolarStatus: false,
       showContestInfo: false,
       visibleFields: {
@@ -152,6 +153,47 @@ export default function App() {
         if (dbTranslations) {
           await setItem("hamlog_translations", dbTranslations);
         }
+
+        // Check for updates based on systemUpdateInterval setting on startup
+        if (navigator.onLine) {
+          const interval = dbSettings.systemUpdateInterval || 'EVERY WEEK';
+          const lastCheckStr = localStorage.getItem("hamlog_last_update_check");
+          let shouldCheck = false;
+          
+          if (!lastCheckStr) {
+            shouldCheck = true;
+          } else {
+            const lastCheck = parseInt(lastCheckStr, 10);
+            if (!isNaN(lastCheck)) {
+              const now = new Date();
+              const last = new Date(lastCheck);
+              if (interval === 'EVERY DAY') {
+                shouldCheck = now.toDateString() !== last.toDateString();
+              } else if (interval === 'EVERY WEEK') {
+                const diffTime = Math.abs(now.getTime() - last.getTime());
+                const diffDays = diffTime / (1000 * 60 * 60 * 24);
+                shouldCheck = diffDays >= 7;
+              } else if (interval === 'EVERY MONTH') {
+                const diffTime = Math.abs(now.getTime() - last.getTime());
+                const diffDays = diffTime / (1000 * 60 * 60 * 24);
+                shouldCheck = diffDays >= 30 || now.getMonth() !== last.getMonth() || now.getFullYear() !== last.getFullYear();
+              }
+            } else {
+              shouldCheck = true;
+            }
+          }
+
+          if (shouldCheck) {
+            localStorage.setItem("hamlog_last_update_check", Date.now().toString());
+            if ('serviceWorker' in navigator) {
+              navigator.serviceWorker.getRegistration().then((reg) => {
+                if (reg) {
+                  reg.update().catch(err => console.log("Background sw update check failed:", err));
+                }
+              }).catch(err => console.log("Failed to get a ServiceWorkerRegistration:", err));
+            }
+          }
+        }
       } catch (err) {
         console.error("Failed to load and migrate data to IndexedDB:", err);
       } finally {
@@ -215,6 +257,24 @@ export default function App() {
       document.documentElement.classList.remove("dark");
     }
   }, [theme]);
+
+  useEffect(() => {
+    let active = true;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then((reg) => {
+        if (reg && active) {
+          const handleUpdateFound = () => {
+            const label = translations[settings.language || 'en'].settings.toastLatestUpdateInstalling || "Latest update installing";
+            showToast(label, "info");
+          };
+          reg.addEventListener('updatefound', handleUpdateFound);
+        }
+      }).catch(err => console.log("Failed to get a ServiceWorkerRegistration in listener:", err));
+    }
+    return () => {
+      active = false;
+    };
+  }, [settings.language]);
 
   useEffect(() => {
     if (!isDbInitialized) return;

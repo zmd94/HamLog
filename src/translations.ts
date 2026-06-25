@@ -190,6 +190,15 @@ export type TranslationSchema = {
     current: string;
     statsLoggedCountPrefix: string;
     statsLoggedCountSuffix: string;
+    systemUpdateLabel: string;
+    systemUpdateValue: string;
+    checkNow: string;
+    everyDay: string;
+    everyWeek: string;
+    everyMonth: string;
+    toastCheckingForUpdate: string;
+    toastLatestUpdateInstalling: string;
+    toastYouAreUpToDate: string;
   };
   toasts: { 
     saveSuccess: string; 
@@ -506,7 +515,16 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       achievementRoadmap: "Achievement Roadmap",
       current: "Current",
       statsLoggedCountPrefix: "You have",
-      statsLoggedCountSuffix: "logged QSOs"
+      statsLoggedCountSuffix: "logged QSOs",
+      systemUpdateLabel: "System Update",
+      systemUpdateValue: "Select system update interval",
+      checkNow: "Check Now",
+      everyDay: "Every Day",
+      everyWeek: "Every Week",
+      everyMonth: "Every Month",
+      toastCheckingForUpdate: "Checking for update...",
+      toastLatestUpdateInstalling: "Latest update installing",
+      toastYouAreUpToDate: "You’re up to date"
     },
     toasts: {
       saveSuccess: "QSO Saved Successfully!",
@@ -833,7 +851,16 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       achievementRoadmap: "Prasarana Pencapaian",
       current: "Semasa",
       statsLoggedCountPrefix: "Anda mempunyai",
-      statsLoggedCountSuffix: "QSO yang direkodkan"
+      statsLoggedCountSuffix: "QSO yang direkodkan",
+      systemUpdateLabel: "Kemaskini Sistem",
+      systemUpdateValue: "Pilih tempoh kemaskini sistem",
+      checkNow: "Semak Sekarang",
+      everyDay: "Setiap Hari",
+      everyWeek: "Setiap Minggu",
+      everyMonth: "Setiap Bulan",
+      toastCheckingForUpdate: "Menyemak kemaskini...",
+      toastLatestUpdateInstalling: "Memasang kemaskini terbaharu...",
+      toastYouAreUpToDate: "Sistem anda adalah yang terbaharu"
     },
     toasts: {
       saveSuccess: "QSO Berjaya Disimpan!",

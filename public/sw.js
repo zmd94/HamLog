@@ -41,7 +41,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Fetch Event (Network first, fall back to offline cache)
+// Fetch Event (Cache first for local static assets, Network first for APIs)
 self.addEventListener('fetch', (event) => {
   // Only handle GET requests to prevent Cache API exceptions (like POST requests trying to cache)
   if (event.request.method !== 'GET') return;
@@ -49,25 +49,46 @@ self.addEventListener('fetch', (event) => {
   // Only handle standard HTTP/HTTPS schemes to prevent Chrome extensions or data: URLs blockages
   if (!event.request.url.startsWith('http')) return;
 
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // If valid response, clone and cache it for offline support
-        if (response && response.status === 200) {
-          const url = new URL(event.request.url);
-          // Cache same-origin GET requests to ensure all local scripts, stylesheets, and assets are saved
-          if (url.origin === self.location.origin) {
+  const url = new URL(event.request.url);
+  const isApi = url.pathname.startsWith('/api/');
+  const isSameOrigin = url.origin === self.location.origin;
+
+  if (isSameOrigin && !isApi) {
+    // Cache-First strategy for same-origin static assets
+    event.respondWith(
+      caches.match(event.request).then((cachedResponse) => {
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+        return fetch(event.request).then((response) => {
+          if (response && response.status === 200) {
             const responseToCache = response.clone();
             caches.open(CACHE_NAME).then((cache) => {
               cache.put(event.request, responseToCache);
             });
           }
-        }
-        return response;
+          return response;
+        });
       })
-      .catch(() => {
-        // Fallback to cache if network fails
-        return caches.match(event.request);
-      })
-  );
+    );
+  } else {
+    // Network first for APIs and external resources
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          // If valid same-origin API or external response, clone and cache it for offline support if relevant
+          if (isSameOrigin && response && response.status === 200) {
+            const responseToCache = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, responseToCache);
+            });
+          }
+          return response;
+        })
+        .catch(() => {
+          // Fallback to cache if network fails
+          return caches.match(event.request);
+        })
+    );
+  }
 });

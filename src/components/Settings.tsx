@@ -1760,7 +1760,7 @@ export const Settings: React.FC<SettingsProps> = ({
       />
 
       <div className="mt-10 text-center flex flex-col gap-1">
-         <p className="text-[10px] font-black text-slate-300 tracking-widest">HAMLOG PRO <span className="lowercase">v</span>1.0</p>
+         <p className="text-[10px] font-black text-slate-300 tracking-widest">{import.meta.env.VITE_APP_NAME || "HAMLOG PRO"} <span className="lowercase">v</span>{import.meta.env.VITE_APP_VERSION || "1.0"}</p>
          <p className="text-[9px] text-slate-400 font-medium">{t.settings.builtByOperators}</p>
       </div>
     </div>

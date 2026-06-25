@@ -3,7 +3,7 @@ import { QSO, View } from "../types";
 import { motion } from "motion/react";
 import { Radio, Users, Activity, Clock, Clock3, Satellite, Sun, Zap, Info, Calendar, Trophy, ExternalLink, TrendingUp, Award } from "lucide-react";
 import { format } from "date-fns";
-import { cn } from "../lib/utils";
+import { cn, formatLogTime } from "../lib/utils";
 import { UserSettings } from "../types";
 import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
@@ -451,7 +451,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ logs, userCallsign, avatar
                   <h3 className="font-bold text-slate-900 dark:text-white truncate">{log.callsign}</h3>
                   <span className="text-[10px] text-slate-400 flex items-center gap-1">
                     <Clock size={10} />
-                    {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {formatLogTime(log.timeStart, settings.timeFormat)}
                   </span>
                 </div>
                 <div className="flex gap-2 mt-1">

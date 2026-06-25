@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { QSO, Band, Mode, UserSettings } from "../types";
 import { Search, Filter, Trash2, Edit2, ChevronRight, X, Download, Calendar, CheckSquare, Square, Clock } from "lucide-react";
 import { BANDS, MODES } from "../constants";
-import { cn } from "../lib/utils";
+import { cn, formatLogTime } from "../lib/utils";
 import { motion, AnimatePresence } from "motion/react";
 import { DatePickerModal } from "./ui/CustomPickers";
 
@@ -354,7 +354,7 @@ export const LogList: React.FC<LogListProps> = ({
                   <h3 className="font-bold text-slate-900 dark:text-white truncate uppercase">{log.callsign}</h3>
                   <span className="text-[10px] text-slate-400 flex items-center gap-1">
                     <Clock size={10} />
-                    {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {formatLogTime(log.timeStart, settings.timeFormat)}
                   </span>
                 </div>
                 <div className="flex gap-2 mt-1">

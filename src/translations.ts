@@ -270,6 +270,7 @@ export type TranslationSchema = {
     restoreRetryVerifyNetworkErr: string;
     restoreRetryVerifyStillOn: string;
     noInternetError: string;
+    noInternetConnection: string;
     pleaseSetCallsign: string;
     paymentSuccess: string;
     paymentFailed: string;
@@ -596,6 +597,7 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       restoreRetryVerifyNetworkErr: "Network error while verifying second logout status. Restore cancelled.",
       restoreRetryVerifyStillOn: "Second verification failed: Status in Google Sheet is still 1. Restore cancelled.",
       noInternetError: "Process cancelled. No internet connection.",
+      noInternetConnection: "No internet connection",
       pleaseSetCallsign: "Please set your callsign",
       paymentSuccess: "Payment Successful! Welcome to PREMIUM.",
       paymentFailed: "Payment failed or cancelled"
@@ -932,6 +934,7 @@ export const translations: { en: TranslationSchema; ms: TranslationSchema } = {
       restoreRetryVerifyNetworkErr: "Ralat rangkaian semasa mengesahkan status daftar keluar kedua. Pemulihan dibatalkan.",
       restoreRetryVerifyStillOn: "Pengesahan kali kedua gagal: Status dalam Google Sheet masih lagi 1. Pemulihan dibatalkan.",
       noInternetError: "Proses dibatalkan. Tiada sambungan internet.",
+      noInternetConnection: "Tiada sambungan internet",
       pleaseSetCallsign: "Sila tetapkan callsign anda",
       paymentSuccess: "Pembayaran Berjaya! Selamat datang ke versi PREMIUM.",
       paymentFailed: "Pembayaran gagal atau dibatalkan"

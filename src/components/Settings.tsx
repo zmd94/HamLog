@@ -829,9 +829,15 @@ export const Settings: React.FC<SettingsProps> = ({
   };
 
   const handleCheckNow = async () => {
+    if (!navigator.onLine) {
+      showToast(t.toasts.noInternetConnection, "error");
+      return;
+    }
+
     setIsCheckingUpdate(true);
     setIsChangingUpdateSettings(false);
     let updateFound = false;
+    let success = false;
 
     try {
       if ('serviceWorker' in navigator) {
@@ -856,17 +862,21 @@ export const Settings: React.FC<SettingsProps> = ({
       } else {
         await new Promise(resolve => setTimeout(resolve, 2000));
       }
+      success = true;
     } catch (err) {
       console.warn("Manual update check failed:", err);
+      showToast(t.toasts.noInternetConnection, "error");
     } finally {
       setIsCheckingUpdate(false);
-      localStorage.setItem("hamlog_last_update_check", Date.now().toString());
-      if (updateFound) {
-        showToast(t.settings.toastLatestUpdateInstalling, "info");
-      } else {
-        showToast(t.settings.toastYouAreUpToDate, "success");
+      if (success) {
+        localStorage.setItem("hamlog_last_update_check", Date.now().toString());
+        if (updateFound) {
+          showToast(t.settings.toastLatestUpdateInstalling, "info");
+        } else {
+          showToast(t.settings.toastYouAreUpToDate, "success");
+        }
+        onUpdateSettings(prev => ({ ...prev, systemUpdateInterval: 'EVERY WEEK' }));
       }
-      onUpdateSettings(prev => ({ ...prev, systemUpdateInterval: 'EVERY WEEK' }));
     }
   };
 
@@ -1735,8 +1745,8 @@ export const Settings: React.FC<SettingsProps> = ({
       <ConfirmModal 
         isOpen={isCheckingUpdate}
         isLoading={true}
-        title={t.settings.toastCheckingForUpdate}
-        message=""
+        title={t.settings.verifyLoginTitle}
+        message="Checking for update"
         onConfirm={() => {}}
         onCancel={() => {}}
       />

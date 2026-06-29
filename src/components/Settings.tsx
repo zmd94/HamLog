@@ -1746,7 +1746,7 @@ export const Settings: React.FC<SettingsProps> = ({
         isOpen={isCheckingUpdate}
         isLoading={true}
         title={t.settings.verifyLoginTitle}
-        message="Checking for update"
+        message={t.settings.toastCheckingForUpdate}
         onConfirm={() => {}}
         onCancel={() => {}}
       />

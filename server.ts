@@ -648,12 +648,14 @@ async function startServer() {
     }
   });
 
+  const isProduction = process.env.NODE_ENV === "production" || __filename.endsWith(".cjs") || __filename.includes("dist");
+
   // Support CORS for manifest.json and sw.js to allow PWA verification tools like PWABuilder to fetch them
   app.get("/manifest.json", (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Headers", "*");
     res.setHeader("Content-Type", "application/json");
-    const filePath = path.join(process.cwd(), process.env.NODE_ENV === "production" ? "dist/manifest.json" : "public/manifest.json");
+    const filePath = path.join(process.cwd(), isProduction ? "dist/manifest.json" : "public/manifest.json");
     res.sendFile(filePath);
   });
 
@@ -661,12 +663,12 @@ async function startServer() {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Headers", "*");
     res.setHeader("Content-Type", "text/javascript");
-    const filePath = path.join(process.cwd(), process.env.NODE_ENV === "production" ? "dist/sw.js" : "public/sw.js");
+    const filePath = path.join(process.cwd(), isProduction ? "dist/sw.js" : "public/sw.js");
     res.sendFile(filePath);
   });
 
   // Vite middleware for development
-  if (process.env.NODE_ENV !== "production") {
+  if (!isProduction) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
@@ -676,7 +678,11 @@ async function startServer() {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
     app.get("*", (req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
+      if (req.path.includes(".") || req.path.startsWith("/assets/")) {
+        res.status(404).send("Not Found");
+      } else {
+        res.sendFile(path.join(distPath, "index.html"));
+      }
     });
   }
 

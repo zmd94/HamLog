@@ -51,7 +51,7 @@ export const ExportQso: React.FC<ExportQsoProps> = ({ logs, onCancel, settings }
         let exportDate = log.date;
         let exportTime = log.timeStart;
 
-        if (settings.autoTimeConversion) {
+        if (settings.autoTimeConversion && (log.source === 'MANUAL' || !log.source)) {
           let normalizedDate = log.date;
           if (log.date.includes('/')) {
             const [d, m, y] = log.date.split('/');
@@ -99,7 +99,7 @@ export const ExportQso: React.FC<ExportQsoProps> = ({ logs, onCancel, settings }
         let exportDate = log.date;
         let exportTime = log.timeStart;
 
-        if (settings.autoTimeConversion) {
+        if (settings.autoTimeConversion && (log.source === 'MANUAL' || !log.source)) {
           let normalizedDate = log.date;
           if (log.date.includes('/')) {
             const [d, m, y] = log.date.split('/');
